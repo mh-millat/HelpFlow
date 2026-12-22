@@ -1,0 +1,173 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useSyncExternalStore } from 'react';
+
+const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(`${api}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const result = (await response.json().catch(() => ({}))) as {
+    message?: string | string[];
+  };
+  if (!response.ok)
+    throw new Error(
+      Array.isArray(result.message)
+        ? result.message.join(', ')
+        : (result.message ?? 'Request failed.'),
+    );
+  return result as T;
+}
+
+export function OidcMfaContinue() {
+  const router = useRouter();
+  const hash = useSyncExternalStore(
+    (callback) => {
+      window.addEventListener('hashchange', callback);
+      return () => window.removeEventListener('hashchange', callback);
+    },
+    () => window.location.hash,
+    () => '',
+  );
+  const params = new URLSearchParams(hash.slice(1));
+  const challenge = params.get('challenge') ?? '';
+  const enrollment = params.get('enrollment') === 'true';
+  const [setup, setSetup] = useState<{ provisioningUri: string; secret: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function beginEnrollment() {
+    setBusy(true);
+    setError('');
+    try {
+      setSetup(
+        await post('/api/v1/auth/mfa/required-enrollment/start', { challengeToken: challenge }),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not start MFA enrollment.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const result = await post<{ recoveryCodes?: string[] }>(
+        enrollment
+          ? '/api/v1/auth/mfa/required-enrollment/confirm'
+          : '/api/v1/auth/mfa/login/verify',
+        { challengeToken: challenge, code },
+      );
+      if (result.recoveryCodes?.length) setRecoveryCodes(result.recoveryCodes);
+      else router.push('/workspace');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not complete MFA.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="auth-layout container-fluid d-flex align-items-center justify-content-center p-3 p-md-5">
+      <section aria-labelledby="sso-mfa-title" className="auth-card panel p-4 p-md-5">
+        <Link aria-label="HelpFlow home" className="d-flex align-items-center gap-2 mb-4" href="/">
+          <span aria-hidden="true" className="brand-mark">
+            H
+          </span>
+          <span className="brand-name">HelpFlow</span>
+        </Link>
+        <p className="eyebrow mb-2">Organization SSO</p>
+        <h1 className="h2 mb-3" id="sso-mfa-title">
+          Complete account security
+        </h1>
+        {!challenge && (
+          <div className="alert alert-danger" role="alert">
+            The SSO security challenge is missing or expired. Start sign-in again.
+          </div>
+        )}
+        {challenge && enrollment && !setup && (
+          <>
+            <p className="text-secondary">
+              Your organization requires MFA. Set up an authenticator to continue.
+            </p>
+            <button
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => void beginEnrollment()}
+              type="button"
+            >
+              Set up authenticator
+            </button>
+          </>
+        )}
+        {setup && (
+          <div className="alert alert-secondary small">
+            <p className="mb-1">Add this setup URI to your authenticator:</p>
+            <p className="text-break mb-2">{setup.provisioningUri}</p>
+            <p className="mb-0">Manual secret: {setup.secret}</p>
+          </div>
+        )}
+        {challenge && (!enrollment || setup) && !recoveryCodes.length && (
+          <form className="vstack gap-3 mt-3" onSubmit={submit}>
+            <label className="form-label">
+              {enrollment ? 'Authenticator code' : 'Authenticator or recovery code'}
+              <input
+                autoComplete="one-time-code"
+                className="form-control mt-1"
+                maxLength={64}
+                onChange={(event) => setCode(event.target.value)}
+                required
+                value={code}
+              />
+            </label>
+            {error && (
+              <div className="alert alert-danger mb-0" role="alert">
+                {error}
+              </div>
+            )}
+            <button className="btn primary-button" disabled={busy} type="submit">
+              Verify and continue
+            </button>
+          </form>
+        )}
+        {recoveryCodes.length > 0 && (
+          <>
+            <div className="alert alert-warning" role="status">
+              <p>
+                Save these one-time recovery codes in a secure place. They will not be shown again.
+              </p>
+              <ul className="font-monospace mb-0">
+                {recoveryCodes.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            <button
+              className="btn btn-primary"
+              onClick={() => router.push('/workspace')}
+              type="button"
+            >
+              Continue to workspace
+            </button>
+          </>
+        )}
+        {error && enrollment && !setup && (
+          <div className="alert alert-danger mt-3" role="alert">
+            {error}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

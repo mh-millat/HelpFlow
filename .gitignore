@@ -1,0 +1,16 @@
+node_modules/
+**/node_modules/
+**/dist/
+**/.next/
+**/coverage/
+apps/api/src/generated/prisma/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+.DS_Store
+.turbo/
+.local-emails/
+prisma/*.db
+prisma/*.db-journal

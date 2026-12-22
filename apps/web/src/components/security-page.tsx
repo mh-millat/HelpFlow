@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -109,29 +108,26 @@ export default function SecurityPage() {
 
   return (
     <main className="container py-4" style={{ maxWidth: 960 }}>
-      <nav aria-label="Page navigation" className="mb-3">
-        <Link href="/workspace">Back to workspace</Link>
-      </nav>
-      <h1 className="h2">Account security</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Account security</h1>
       <p className="text-secondary">
         Set up TOTP authentication and manage organization enforcement.
       </p>
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-success" role="status">
+        <div className="hf-alert-success" role="status">
           {notice}
         </div>
       )}
       {loading ? (
         <p role="status">Loading security settings…</p>
       ) : (
-        <div className="vstack gap-4 mt-4">
-          <section aria-labelledby="personal-mfa-heading" className="panel p-3 p-lg-4">
-            <h2 className="h4" id="personal-mfa-heading">
+        <div className="flex flex-col gap-3 gap-4 mt-4">
+          <section aria-labelledby="personal-mfa-heading" className="panel p-3 lg:p-4">
+            <h2 className="text-xl font-semibold tracking-tight" id="personal-mfa-heading">
               Authenticator app
             </h2>
             <p>
@@ -139,14 +135,14 @@ export default function SecurityPage() {
               {status?.enabledAt && ` since ${new Date(status.enabledAt).toLocaleString()}`}
             </p>
             {status?.enabled && (
-              <p className="small text-secondary">
+              <p className="text-sm text-secondary">
                 {status.recoveryCodesRemaining} unused recovery codes remain. Signing out and in
                 again will test the second-factor flow.
               </p>
             )}
             {!status?.enabled && !setup && (
               <button
-                className="btn btn-primary"
+                className="hf-button-primary"
                 disabled={busy}
                 onClick={() =>
                   void action('Authenticator setup started.', async () => {
@@ -164,7 +160,7 @@ export default function SecurityPage() {
             )}
             {setup && !status?.enabled && (
               <form
-                className="vstack gap-3"
+                className="flex flex-col gap-3 gap-3"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void action('MFA enabled. Save the recovery codes below.', async () => {
@@ -183,16 +179,16 @@ export default function SecurityPage() {
                   });
                 }}
               >
-                <div className="alert alert-secondary small">
+                <div className="hf-alert-secondary text-sm">
                   <p className="mb-1">Setup URI for your authenticator:</p>
-                  <p className="text-break mb-2">{setup.provisioningUri}</p>
+                  <p className="break-words mb-2">{setup.provisioningUri}</p>
                   <p className="mb-0">Manual secret: {setup.secret}</p>
                 </div>
-                <label className="form-label">
+                <label className="hf-label">
                   Current six-digit code
                   <input
                     autoComplete="one-time-code"
-                    className="form-control mt-1"
+                    className="hf-input mt-1"
                     maxLength={6}
                     onChange={(event) => setOtpCode(event.target.value)}
                     pattern="[0-9]{6}"
@@ -200,14 +196,14 @@ export default function SecurityPage() {
                     value={otpCode}
                   />
                 </label>
-                <button className="btn btn-primary align-self-start" disabled={busy} type="submit">
+                <button className="hf-button-primary self-start" disabled={busy} type="submit">
                   Confirm and enable MFA
                 </button>
               </form>
             )}
             {status?.enabled && (
               <form
-                className="row g-2 align-items-end mt-2"
+                className="grid grid-cols-12 gap-2 items-end mt-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void action('MFA disabled. Signing out.', async () => {
@@ -219,38 +215,38 @@ export default function SecurityPage() {
                   });
                 }}
               >
-                <label className="col-12 col-md-4 form-label">
+                <label className="col-span-12 md:col-span-4 hf-label">
                   Confirm password
                   <input
                     autoComplete="current-password"
-                    className="form-control mt-1"
+                    className="hf-input mt-1"
                     onChange={(event) => setPassword(event.target.value)}
                     required
                     type="password"
                     value={password}
                   />
                 </label>
-                <label className="col-12 col-md-4 form-label">
+                <label className="col-span-12 md:col-span-4 hf-label">
                   Authenticator or recovery code
                   <input
-                    className="form-control mt-1"
+                    className="hf-input mt-1"
                     maxLength={64}
                     onChange={(event) => setOtpCode(event.target.value)}
                     required
                     value={otpCode}
                   />
                 </label>
-                <div className="col-12 col-md-4">
-                  <button className="btn btn-outline-danger mb-3" disabled={busy} type="submit">
+                <div className="col-span-12 md:col-span-4">
+                  <button className="hf-button-outline-danger mb-3" disabled={busy} type="submit">
                     Disable MFA and sign out
                   </button>
                 </div>
               </form>
             )}
             {recoveryCodes.length > 0 && (
-              <div className="alert alert-warning mt-3" role="status">
+              <div className="hf-alert-warning mt-3" role="status">
                 <p>Save these one-time recovery codes now. They will not be shown again.</p>
-                <ul className="font-monospace mb-0">
+                <ul className="font-mono mb-0">
                   {recoveryCodes.map((code) => (
                     <li key={code}>{code}</li>
                   ))}
@@ -260,8 +256,8 @@ export default function SecurityPage() {
           </section>
 
           {organizations.length > 0 && (
-            <section aria-labelledby="organization-mfa-heading" className="panel p-3 p-lg-4">
-              <h2 className="h4" id="organization-mfa-heading">
+            <section aria-labelledby="organization-mfa-heading" className="panel p-3 lg:p-4">
+              <h2 className="text-xl font-semibold tracking-tight" id="organization-mfa-heading">
                 Organization MFA requirement
               </h2>
               <p className="text-secondary">
@@ -270,10 +266,10 @@ export default function SecurityPage() {
                 with MFA enabled are always prompted at sign-in.
               </p>
               {organizations.length > 1 && (
-                <label className="form-label" htmlFor="mfa-organization">
+                <label className="hf-label" htmlFor="mfa-organization">
                   Organization
                   <select
-                    className="form-select mt-1"
+                    className="hf-select mt-1"
                     id="mfa-organization"
                     onChange={(event) => setOrganizationId(event.target.value)}
                     value={organizationId}
@@ -287,7 +283,7 @@ export default function SecurityPage() {
                 </label>
               )}
               <form
-                className="row g-2 align-items-end"
+                className="grid grid-cols-12 gap-2 items-end"
                 onSubmit={(event) => {
                   event.preventDefault();
                   const isoDate = enforcedAfter ? new Date(enforcedAfter).toISOString() : null;
@@ -299,17 +295,17 @@ export default function SecurityPage() {
                   );
                 }}
               >
-                <label className="col-12 col-md-8 form-label">
+                <label className="col-span-12 md:col-span-8 hf-label">
                   Enforcement date and time ({Intl.DateTimeFormat().resolvedOptions().timeZone})
                   <input
-                    className="form-control mt-1"
+                    className="hf-input mt-1"
                     onChange={(event) => setEnforcedAfter(event.target.value)}
                     type="datetime-local"
                     value={enforcedAfter}
                   />
                 </label>
-                <div className="col-12 col-md-4">
-                  <button className="btn btn-outline-primary mb-3" disabled={busy} type="submit">
+                <div className="col-span-12 md:col-span-4">
+                  <button className="hf-button-outline-primary mb-3" disabled={busy} type="submit">
                     Save MFA policy
                   </button>
                 </div>

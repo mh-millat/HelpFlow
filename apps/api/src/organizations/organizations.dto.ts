@@ -105,6 +105,11 @@ export class UpdateOrganizationBrandingDto {
   brandColor?: string | null;
 }
 
+export class UpdateWidgetSettingsDto {
+  @IsBoolean()
+  identityLinkingEnabled!: boolean;
+}
+
 export class CreateOrganizationDomainDto {
   @IsString()
   @MinLength(3)

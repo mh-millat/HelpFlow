@@ -154,22 +154,16 @@ export function AutomationPage() {
   }
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
-        <Link href="/workspace">Workspace</Link>
-        <Link href="/inbox">Inbox</Link>
-        <Link href="/knowledge">Knowledge base</Link>
-        <Link href="/ai-assistant">AI assistant</Link>
-      </nav>
-      <h1 className="h2">Automation</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Automation</h1>
       <p className="text-secondary">
         Build ordered ticket workflows, preview their effects, and inspect version and execution
         history.
       </p>
       {orgs.length > 1 && (
-        <label className="form-label">
+        <label className="hf-label">
           Organization
           <select
-            className="form-select"
+            className="hf-select"
             value={orgId}
             onChange={(event) => setOrgId(event.target.value)}
           >
@@ -182,37 +176,37 @@ export function AutomationPage() {
         </label>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-success" role="status">
+        <div className="hf-alert hf-alert-success" role="status">
           {notice}
         </div>
       )}
       {canManage && (
-        <section className="card p-3 my-4">
-          <h2 className="h5">
+        <section className="hf-card p-3 my-4">
+          <h2 className="text-lg font-semibold tracking-tight">
             {editingId
               ? `Edit rule · version ${rules.find((r) => r.id === editingId)?.version ?? ''}`
               : 'Create workflow'}
           </h2>
           <form onSubmit={save}>
-            <label className="form-label">
+            <label className="hf-label">
               Rule name
               <input
-                className="form-control"
+                className="hf-input"
                 required
                 maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
-            <label className="form-label">
+            <label className="hf-label">
               When
               <select
-                className="form-select"
+                className="hf-select"
                 value={trigger}
                 onChange={(e) => setTrigger(e.target.value)}
               >
@@ -221,12 +215,12 @@ export function AutomationPage() {
               </select>
             </label>
             <fieldset className="border rounded p-3 my-3">
-              <legend className="float-none w-auto fs-6">Conditions (all must match)</legend>
+              <legend className="float-none w-auto text-base">Conditions (all must match)</legend>
               {conditions.map((condition, index) => (
-                <div className="row g-2 mb-2" key={index}>
-                  <div className="col">
+                <div className="grid grid-cols-12 gap-2 mb-2" key={index}>
+                  <div className="col-span-12 sm:col-span-6 lg:col-span-3">
                     <select
-                      className="form-select"
+                      className="hf-select"
                       aria-label="Condition field"
                       value={condition.field}
                       onChange={(e) =>
@@ -249,9 +243,9 @@ export function AutomationPage() {
                       <option value="unassigned">Unassigned</option>
                     </select>
                   </div>
-                  <div className="col">
+                  <div className="col-span-12 sm:col-span-6 lg:col-span-3">
                     <select
-                      className="form-select"
+                      className="hf-select"
                       aria-label="Condition comparison"
                       value={condition.op}
                       onChange={(e) =>
@@ -266,10 +260,10 @@ export function AutomationPage() {
                       <option value="not_equals">does not equal</option>
                     </select>
                   </div>
-                  <div className="col">
+                  <div className="col-span-12 sm:col-span-6 lg:col-span-3">
                     {condition.field === 'unassigned' ? (
                       <select
-                        className="form-select"
+                        className="hf-select"
                         aria-label="Unassigned value"
                         value={String(condition.value)}
                         onChange={(e) =>
@@ -285,7 +279,7 @@ export function AutomationPage() {
                       </select>
                     ) : (
                       <input
-                        className="form-control"
+                        className="hf-input"
                         aria-label="Condition value"
                         required
                         value={String(condition.value)}
@@ -299,9 +293,9 @@ export function AutomationPage() {
                       />
                     )}
                   </div>
-                  <div className="col-auto">
+                  <div className="col-span-12 sm:col-span-3 lg:col-span-2">
                     <button
-                      className="btn btn-outline-danger"
+                      className="hf-button hf-button-outline-danger"
                       type="button"
                       onClick={() => setConditions((items) => items.filter((_, i) => i !== index))}
                     >
@@ -312,7 +306,7 @@ export function AutomationPage() {
               ))}
               <button
                 type="button"
-                className="btn btn-sm btn-outline-secondary"
+                className="hf-button-sm hf-button-outline-secondary"
                 disabled={conditions.length >= 5}
                 onClick={() =>
                   setConditions((items) => [
@@ -325,7 +319,9 @@ export function AutomationPage() {
               </button>
             </fieldset>
             <fieldset className="border rounded p-3 my-3">
-              <legend className="float-none w-auto fs-6">Then (drag actions to reorder)</legend>
+              <legend className="float-none w-auto text-base">
+                Then (drag actions to reorder)
+              </legend>
               {actions.map((action, index) => (
                 <div
                   key={index}
@@ -336,12 +332,12 @@ export function AutomationPage() {
                     event.preventDefault();
                     moveAction(Number(event.dataTransfer.getData('text/plain')), index);
                   }}
-                  className="row g-2 align-items-center border rounded p-2 mb-2"
+                  className="grid grid-cols-12 gap-2 items-center border rounded p-2 mb-2"
                 >
-                  <div className="col">
-                    <span className="visually-hidden">Drag to reorder</span>
+                  <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+                    <span className="sr-only">Drag to reorder</span>
                     <select
-                      className="form-select"
+                      className="hf-select"
                       aria-label="Action type"
                       value={action.type}
                       onChange={(e) =>
@@ -362,9 +358,9 @@ export function AutomationPage() {
                       <option value="ASSIGN_USER">Assign user ID</option>
                     </select>
                   </div>
-                  <div className="col">
+                  <div className="col-span-12 sm:col-span-6 lg:col-span-3">
                     <input
-                      className="form-control"
+                      className="hf-input"
                       aria-label="Action value"
                       required
                       value={action.value}
@@ -380,10 +376,10 @@ export function AutomationPage() {
                       }
                     />
                   </div>
-                  <div className="col-auto">
+                  <div className="col-span-12 sm:col-span-3 lg:col-span-2">
                     <button
                       type="button"
-                      className="btn btn-outline-danger"
+                      className="hf-button hf-button-outline-danger"
                       disabled={actions.length <= 1}
                       onClick={() => setActions((items) => items.filter((_, i) => i !== index))}
                     >
@@ -394,7 +390,7 @@ export function AutomationPage() {
               ))}
               <button
                 type="button"
-                className="btn btn-sm btn-outline-secondary"
+                className="hf-button-sm hf-button-outline-secondary"
                 disabled={actions.length >= 10}
                 onClick={() =>
                   setActions((items) => [...items, { type: 'SET_PRIORITY', value: 'NORMAL' }])
@@ -403,14 +399,14 @@ export function AutomationPage() {
                 Add action
               </button>
             </fieldset>
-            <div className="d-flex gap-2 flex-wrap">
-              <button className="btn btn-primary" disabled={busy}>
+            <div className="flex gap-2 flex-wrap">
+              <button className="hf-button hf-button-primary" disabled={busy}>
                 {busy ? 'Saving…' : editingId ? 'Save new version' : 'Save paused workflow'}
               </button>
               {editingId && (
                 <>
                   <input
-                    className="form-control"
+                    className="hf-input"
                     style={{ maxWidth: '19rem' }}
                     aria-label="Dry-run ticket UUID"
                     placeholder="Ticket UUID for dry run"
@@ -419,7 +415,7 @@ export function AutomationPage() {
                   />
                   <button
                     type="button"
-                    className="btn btn-outline-primary"
+                    className="hf-button hf-button-outline-primary"
                     onClick={() => void dryRun()}
                     disabled={!ticketId}
                   >
@@ -427,14 +423,14 @@ export function AutomationPage() {
                   </button>
                 </>
               )}
-              <button type="button" className="btn btn-link" onClick={clearForm}>
+              <button type="button" className="hf-button hf-button-link" onClick={clearForm}>
                 Clear
               </button>
             </div>
           </form>
           {preview && (
             <div
-              className={`alert mt-3 ${preview.matched ? 'alert-info' : 'alert-secondary'}`}
+              className={`hf-alert mt-3 ${preview.matched ? 'hf-alert-info' : 'hf-alert-secondary'}`}
               role="status"
             >
               <strong>{preview.matched ? 'Conditions match.' : 'Conditions do not match.'}</strong>{' '}
@@ -451,33 +447,33 @@ export function AutomationPage() {
         </section>
       )}
       <section aria-live="polite">
-        <h2 className="h5">Rules</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Rules</h2>
         {!orgId ? (
           <p>Choose an organization.</p>
         ) : !rules.length ? (
           <p>No automation rules yet.</p>
         ) : (
-          <div className="list-group">
+          <div className="hf-list">
             {rules.map((rule) => (
               <article
                 key={rule.id}
-                className="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2"
+                className="hf-list-item flex flex-wrap justify-between items-center gap-2"
               >
                 <div>
                   <strong>{rule.name}</strong>
-                  <div className="small text-secondary">
+                  <div className="text-sm text-secondary">
                     {rule.trigger} · version {rule.version} · {rule.conditions.length} condition(s)
                     · {rule.actions.length} action(s)
                   </div>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="flex gap-2 items-center">
                   <span
-                    className={`badge ${rule.enabled ? 'text-bg-success' : 'text-bg-secondary'}`}
+                    className={`hf-badge ${rule.enabled ? 'text-bg-success' : 'bg-slate-600 text-white'}`}
                   >
                     {rule.enabled ? 'Enabled' : 'Paused'}
                   </span>
                   <Link
-                    className="btn btn-sm btn-outline-secondary"
+                    className="hf-button-sm hf-button-outline-secondary"
                     href={`/automation/${rule.id}/executions`}
                   >
                     History and versions
@@ -485,13 +481,13 @@ export function AutomationPage() {
                   {canManage && (
                     <>
                       <button
-                        className="btn btn-sm btn-outline-secondary"
+                        className="hf-button-sm hf-button-outline-secondary"
                         onClick={() => edit(rule)}
                       >
                         Edit
                       </button>
                       <button
-                        className="btn btn-sm btn-outline-primary"
+                        className="hf-button-sm hf-button-outline-primary"
                         onClick={() => void toggle(rule)}
                       >
                         {rule.enabled ? 'Pause' : 'Enable'}

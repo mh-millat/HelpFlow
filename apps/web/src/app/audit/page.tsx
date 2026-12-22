@@ -136,19 +136,19 @@ export default function AuditPage() {
   }
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
+      <nav className="flex gap-3 mb-4">
         <Link href="/workspace">Workspace</Link>
       </nav>
-      <h1 className="h2">Audit events</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Audit events</h1>
       <p className="text-secondary">
         Tenant-scoped audit metadata. Exports are bounded to 10,000 rows and contain no secrets or
         event payloads.
       </p>
       {organizations.length > 1 && (
-        <label className="form-label">
+        <label className="hf-label">
           Organization
           <select
-            className="form-select"
+            className="hf-select"
             value={organizationId}
             onChange={(event) => setOrganizationId(event.target.value)}
           >
@@ -161,46 +161,46 @@ export default function AuditPage() {
         </label>
       )}
       <form
-        className="row g-2 align-items-end mb-3"
+        className="grid grid-cols-12 gap-2 items-end mb-3"
         onSubmit={(event) => {
           event.preventDefault();
           void load();
         }}
       >
-        <label className="col-12 col-md-4 form-label">
+        <label className="col-span-12 md:col-span-4 hf-label">
           Search
           <input
-            className="form-control"
+            className="hf-input"
             value={q}
             onChange={(event) => setQ(event.target.value)}
             placeholder="Action or target"
           />
         </label>
-        <label className="col form-label">
+        <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
           From
           <input
-            className="form-control"
+            className="hf-input"
             type="date"
             value={from}
             onChange={(event) => setFrom(event.target.value)}
           />
         </label>
-        <label className="col form-label">
+        <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
           To
           <input
-            className="form-control"
+            className="hf-input"
             type="date"
             value={to}
             onChange={(event) => setTo(event.target.value)}
           />
         </label>
-        <div className="col">
-          <button className="btn btn-primary" disabled={loading}>
+        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+          <button className="hf-button hf-button-primary" disabled={loading}>
             Search
           </button>{' '}
           <button
             type="button"
-            className="btn btn-outline-secondary"
+            className="hf-button hf-button-outline-secondary"
             onClick={() => void exportCsv()}
           >
             Export CSV
@@ -208,23 +208,23 @@ export default function AuditPage() {
         </div>
       </form>
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {truncated && (
-        <div className="alert alert-info">
+        <div className="hf-alert hf-alert-info">
           Showing the newest 500 events. Add a date filter for a complete view.
         </div>
       )}
       {organizations.length > 0 && (
-        <form className="card p-3 my-4" onSubmit={(event) => void saveRetention(event)}>
-          <h2 className="h5">Configurable retention</h2>
-          <p className="small text-secondary">
+        <form className="hf-card p-3 my-4" onSubmit={(event) => void saveRetention(event)}>
+          <h2 className="text-lg font-semibold tracking-tight">Configurable retention</h2>
+          <p className="text-sm text-secondary">
             Leave a field blank to disable deletion for that data type. No legal period is
             preselected. Configured data is automatically removed after its age limit.
           </p>
-          <div className="row g-2">
+          <div className="grid grid-cols-12 gap-2">
             {(
               [
                 ['aiSessionDays', 'AI session days'],
@@ -232,10 +232,10 @@ export default function AuditPage() {
                 ['auditEventDays', 'Audit event days'],
               ] as const
             ).map(([key, label]) => (
-              <label className="col-12 col-md-4 form-label" key={key}>
+              <label className="col-span-12 md:col-span-4 hf-label" key={key}>
                 {label}
                 <input
-                  className="form-control"
+                  className="hf-input"
                   type="number"
                   min="1"
                   value={retention[key] ?? ''}
@@ -249,18 +249,18 @@ export default function AuditPage() {
               </label>
             ))}
           </div>
-          <button className="btn btn-outline-primary align-self-start">
+          <button className="hf-button hf-button-outline-primary self-start">
             Save retention policy
           </button>
         </form>
       )}
       {loading && <p role="status">Loading…</p>}
       {!loading && !events.length && <p>No audit events found.</p>}
-      <section className="list-group">
+      <section className="hf-list">
         {events.map((event) => (
-          <article key={event.id} className="list-group-item">
+          <article key={event.id} className="hf-list-item">
             <strong>{event.action}</strong>
-            <div className="small text-secondary">
+            <div className="text-sm text-secondary">
               {event.targetType}
               {event.targetId ? ` · ${event.targetId}` : ''} · Actor {event.actorUserId ?? 'system'}{' '}
               · {new Date(event.createdAt).toLocaleString()}

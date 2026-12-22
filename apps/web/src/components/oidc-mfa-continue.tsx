@@ -79,20 +79,20 @@ export function OidcMfaContinue() {
   }
 
   return (
-    <main className="auth-layout container-fluid d-flex align-items-center justify-content-center p-3 p-md-5">
-      <section aria-labelledby="sso-mfa-title" className="auth-card panel p-4 p-md-5">
-        <Link aria-label="HelpFlow home" className="d-flex align-items-center gap-2 mb-4" href="/">
+    <main className="auth-layout w-full px-3 flex items-center justify-center p-3 md:p-5">
+      <section aria-labelledby="sso-mfa-title" className="auth-card panel p-4 md:p-5">
+        <Link aria-label="HelpFlow home" className="flex items-center gap-2 mb-4" href="/">
           <span aria-hidden="true" className="brand-mark">
             H
           </span>
           <span className="brand-name">HelpFlow</span>
         </Link>
         <p className="eyebrow mb-2">Organization SSO</p>
-        <h1 className="h2 mb-3" id="sso-mfa-title">
+        <h1 className="text-2xl font-bold tracking-tight mb-3" id="sso-mfa-title">
           Complete account security
         </h1>
         {!challenge && (
-          <div className="alert alert-danger" role="alert">
+          <div className="hf-alert-danger" role="alert">
             The SSO security challenge is missing or expired. Start sign-in again.
           </div>
         )}
@@ -102,7 +102,7 @@ export function OidcMfaContinue() {
               Your organization requires MFA. Set up an authenticator to continue.
             </p>
             <button
-              className="btn btn-primary"
+              className="hf-button-primary"
               disabled={busy}
               onClick={() => void beginEnrollment()}
               type="button"
@@ -112,19 +112,19 @@ export function OidcMfaContinue() {
           </>
         )}
         {setup && (
-          <div className="alert alert-secondary small">
+          <div className="hf-alert-secondary text-sm">
             <p className="mb-1">Add this setup URI to your authenticator:</p>
-            <p className="text-break mb-2">{setup.provisioningUri}</p>
+            <p className="break-words mb-2">{setup.provisioningUri}</p>
             <p className="mb-0">Manual secret: {setup.secret}</p>
           </div>
         )}
         {challenge && (!enrollment || setup) && !recoveryCodes.length && (
-          <form className="vstack gap-3 mt-3" onSubmit={submit}>
-            <label className="form-label">
+          <form className="flex flex-col gap-3 gap-3 mt-3" onSubmit={submit}>
+            <label className="hf-label">
               {enrollment ? 'Authenticator code' : 'Authenticator or recovery code'}
               <input
                 autoComplete="one-time-code"
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 maxLength={64}
                 onChange={(event) => setCode(event.target.value)}
                 required
@@ -132,29 +132,29 @@ export function OidcMfaContinue() {
               />
             </label>
             {error && (
-              <div className="alert alert-danger mb-0" role="alert">
+              <div className="hf-alert-danger mb-0" role="alert">
                 {error}
               </div>
             )}
-            <button className="btn primary-button" disabled={busy} type="submit">
+            <button className="hf-button primary-button" disabled={busy} type="submit">
               Verify and continue
             </button>
           </form>
         )}
         {recoveryCodes.length > 0 && (
           <>
-            <div className="alert alert-warning" role="status">
+            <div className="hf-alert-warning" role="status">
               <p>
                 Save these one-time recovery codes in a secure place. They will not be shown again.
               </p>
-              <ul className="font-monospace mb-0">
+              <ul className="font-mono mb-0">
                 {recoveryCodes.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             </div>
             <button
-              className="btn btn-primary"
+              className="hf-button-primary"
               onClick={() => router.push('/workspace')}
               type="button"
             >
@@ -163,7 +163,7 @@ export function OidcMfaContinue() {
           </>
         )}
         {error && enrollment && !setup && (
-          <div className="alert alert-danger mt-3" role="alert">
+          <div className="hf-alert-danger mt-3" role="alert">
             {error}
           </div>
         )}

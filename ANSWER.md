@@ -1,4 +1,4 @@
-﻿# HelpFlow — Project Owner Answers
+# HelpFlow — Project Owner Answers
 
 ## Phase 01 — Project Foundation
 
@@ -760,3 +760,6 @@ The API-key, signed-webhook, audit-search, and CSV-export capabilities are subst
 Q-001–Q-002, Q-005–Q-011, Q-013, Q-017–Q-020, Q-028, and Q-003 have recorded choices in `ANSWER.md`; I have not treated them as unanswered owner questions. Q-011’s domain-allowlist requirement remains an implementation/production gate, and Q-017/Q-019 expansions remain in scope per the answers.
 
 Separately, some verification is blocked by environment or external access rather than a missing owner decision: PostgreSQL/Redis are unavailable, Socket.IO dependencies could not be installed in the recorded environment, provider credentials/sandboxes are absent, and browser/E2E checks are unverified. These affect completion evidence but do not themselves call for a new product decision.
+## Q-001 follow-up - Tailwind-only web styling (2026-12-22)
+
+The project owner's later UI redesign instruction supersedes the original Tailwind CSS plus Bootstrap selection for the web application and directs Tailwind CSS 4 as the only CSS framework. The original Q-001 answer above is retained as decision history. The web workspace has removed Bootstrap and Sass; this follow-up governs the redesigned UI.

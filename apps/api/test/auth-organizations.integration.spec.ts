@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/database/prisma.service';
 
@@ -15,6 +15,7 @@ describe.runIf(enabled)('authentication and organization database integration', 
   let baseUrl: string;
   let prisma: PrismaService;
   let emailDirectory: string;
+  const clientAddress = `127.${[...randomBytes(3)].join('.')}`;
 
   async function call(
     path: string,
@@ -23,6 +24,7 @@ describe.runIf(enabled)('authentication and organization database integration', 
     const response = await fetch(`${baseUrl}/api/v1${path}`, {
       method: options.method ?? 'GET',
       headers: {
+        'x-forwarded-for': clientAddress,
         ...(options.method && options.method !== 'GET'
           ? { origin, 'content-type': 'application/json' }
           : {}),
@@ -34,11 +36,12 @@ describe.runIf(enabled)('authentication and organization database integration', 
     return { response, payload: payload as Record<string, unknown> };
   }
 
-  async function latestEmail(subject: string) {
+  async function latestEmail(subject: string, recipient: string) {
     const files = await readdir(emailDirectory);
     const messages = await Promise.all(
       files.map(async (file) => {
         const value = JSON.parse(await readFile(join(emailDirectory, file), 'utf8')) as {
+          to: string;
           subject: string;
           text: string;
           createdAt: string;
@@ -48,6 +51,7 @@ describe.runIf(enabled)('authentication and organization database integration', 
     );
     const message = messages
       .filter((value) => value.subject === subject)
+      .filter((value) => value.to === recipient)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     if (!message) throw new Error(`Expected local email was not written: ${subject}`);
     return message;
@@ -55,8 +59,12 @@ describe.runIf(enabled)('authentication and organization database integration', 
 
   async function createAccount(label: string) {
     const email = `hf-${label}-${randomUUID()}@example.test`;
-    await call('/auth/register', { method: 'POST', body: { email, name: label, password } });
-    const verification = await latestEmail('Verify your HelpFlow email');
+    const registration = await call('/auth/register', {
+      method: 'POST',
+      body: { email, name: label, password },
+    });
+    expect(registration.response.status).toBe(201);
+    const verification = await latestEmail('Verify your HelpFlow email', email);
     const verifyUrl = new URL(verification.text.match(/https?:\/\/\S+/)?.[0] ?? '');
     const verifyData = new URLSearchParams(verifyUrl.hash.slice(1));
     const verified = await call('/auth/verify-email', {
@@ -94,7 +102,8 @@ describe.runIf(enabled)('authentication and organization database integration', 
         import('../src/config/environment'),
       ]);
     app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
-    configureApplication(app, parseApiEnvironment(process.env));
+    configureApplication(app, parseApiEnvironment(process.env), app.get(PrismaService));
+    app.getHttpAdapter().getInstance().set('trust proxy', true);
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
     if (!address || typeof address === 'string')
@@ -121,7 +130,7 @@ describe.runIf(enabled)('authentication and organization database integration', 
       body: { email: account.email },
     });
     expect(forgot.response.status).toBe(200);
-    const resetMail = await latestEmail('Reset your HelpFlow password');
+    const resetMail = await latestEmail('Reset your HelpFlow password', account.email);
     const resetUrl = new URL(resetMail.text.match(/https?:\/\/\S+/)?.[0] ?? '');
     const resetData = new URLSearchParams(resetUrl.hash.slice(1));
     const replacement = 'a replacement password 2030';
@@ -160,7 +169,10 @@ describe.runIf(enabled)('authentication and organization database integration', 
 
     const invite = await createInvite(owner.cookie, ownerId, invited.email, 'AGENT');
     expect(invite.response.status).toBe(201);
-    const inviteMail = await latestEmail('Invitation to Owner Workspace on HelpFlow');
+    const inviteMail = await latestEmail(
+      'Invitation to join Owner Workspace on HelpFlow',
+      invited.email,
+    );
     const inviteUrl = new URL(inviteMail.text.match(/https?:\/\/\S+/)?.[0] ?? '');
     const inviteToken = new URLSearchParams(inviteUrl.hash.slice(1)).get('token')!;
     const accepted = await call('/invitations/accept', {
@@ -212,7 +224,10 @@ describe.runIf(enabled)('authentication and organization database integration', 
 
     const viewerInvite = await createInvite(owner.cookie, ownerId, viewer.email, 'VIEWER');
     expect(viewerInvite.response.status).toBe(201);
-    const viewerMail = await latestEmail('Invitation to Owner Workspace on HelpFlow');
+    const viewerMail = await latestEmail(
+      'Invitation to join Owner Workspace on HelpFlow',
+      viewer.email,
+    );
     const viewerUrl = new URL(viewerMail.text.match(/https?:\/\/\S+/)?.[0] ?? '');
     const viewerToken = new URLSearchParams(viewerUrl.hash.slice(1)).get('token')!;
     expect(
@@ -250,7 +265,10 @@ describe.runIf(enabled)('authentication and organization database integration', 
 
     const declined = await createInvite(owner.cookie, organizationId, account.email, 'AGENT');
     expect(declined.response.status).toBe(201);
-    const firstMail = await latestEmail('Invitation to Invitation Workspace on HelpFlow');
+    const firstMail = await latestEmail(
+      'Invitation to join Invitation Workspace on HelpFlow',
+      account.email,
+    );
     const firstToken = new URLSearchParams(
       new URL(firstMail.text.match(/https?:\/\/\S+/)?.[0] ?? '').hash.slice(1),
     ).get('token')!;
@@ -283,7 +301,10 @@ describe.runIf(enabled)('authentication and organization database integration', 
         })
       ).response.status,
     ).toBe(200);
-    const revokedMail = await latestEmail('Invitation to Invitation Workspace on HelpFlow');
+    const revokedMail = await latestEmail(
+      'Invitation to join Invitation Workspace on HelpFlow',
+      account.email,
+    );
     const revokedToken = new URLSearchParams(
       new URL(revokedMail.text.match(/https?:\/\/\S+/)?.[0] ?? '').hash.slice(1),
     ).get('token')!;
@@ -304,7 +325,10 @@ describe.runIf(enabled)('authentication and organization database integration', 
       where: { id: expiringId },
       data: { expiresAt: new Date(Date.now() - 1000) },
     });
-    const expiringMail = await latestEmail('Invitation to Invitation Workspace on HelpFlow');
+    const expiringMail = await latestEmail(
+      'Invitation to join Invitation Workspace on HelpFlow',
+      expiringUser.email,
+    );
     const expiringToken = new URLSearchParams(
       new URL(expiringMail.text.match(/https?:\/\/\S+/)?.[0] ?? '').hash.slice(1),
     ).get('token')!;

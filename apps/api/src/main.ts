@@ -7,6 +7,7 @@ import { AppModule } from './app.module';
 import { configureApplication } from './configure-application';
 import { parseApiEnvironment } from './config/environment';
 import { StructuredLogger } from './common/structured-logger';
+import { PrismaService } from './database/prisma.service';
 
 for (const candidate of [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../../.env')]) {
   if (existsSync(candidate)) {
@@ -20,7 +21,7 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
     logger: new StructuredLogger(),
   });
-  configureApplication(app, environment);
+  configureApplication(app, environment, app.get(PrismaService));
   app.enableShutdownHooks();
   await app.listen(environment.API_PORT, '0.0.0.0');
 }

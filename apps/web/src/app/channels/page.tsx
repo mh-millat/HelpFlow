@@ -57,20 +57,20 @@ export default function ChannelsPage() {
 
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
+      <nav className="flex gap-3 mb-4">
         <Link href="/workspace">Workspace</Link>
         <Link href="/inbox">Inbox</Link>
       </nav>
-      <h1 className="h2">Channel connections</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Channel connections</h1>
       <p className="text-secondary">
         Connection inventory is tenant-scoped. Provider credentials are held by secret references
         and never returned by this API.
       </p>
       {organizations.length > 1 && (
-        <label className="form-label">
+        <label className="hf-label">
           Organization
           <select
-            className="form-select"
+            className="hf-select"
             value={organizationId}
             onChange={(event) => setOrganizationId(event.target.value)}
           >
@@ -83,7 +83,7 @@ export default function ChannelsPage() {
         </label>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
@@ -92,22 +92,22 @@ export default function ChannelsPage() {
         <p>No organization with channel administration access is available.</p>
       )}
       {!loading && organizations.length > 0 && channels.length === 0 && (
-        <div className="alert alert-info">
+        <div className="hf-alert hf-alert-info">
           No external provider is configured. Website chat remains the initial channel; provider
           activation requires the approvals recorded in ANSWER.md.
         </div>
       )}
-      <section className="row g-3">
+      <section className="grid grid-cols-12 gap-3">
         {channels.map((channel) => (
-          <article className="col-12 col-md-6" key={channel.id}>
-            <div className="card p-3 h-100">
-              <h2 className="h5">{channel.displayName}</h2>
+          <article className="col-span-12 md:col-span-6" key={channel.id}>
+            <div className="hf-card p-3 h-full">
+              <h2 className="text-lg font-semibold tracking-tight">{channel.displayName}</h2>
               <p>
                 {channel.kind} · {channel.provider}
               </p>
               <p className="mb-1">Status: {channel.status}</p>
               {channel.lastErrorCode && (
-                <p className="text-danger">Last error: {channel.lastErrorCode}</p>
+                <p className="text-red-700">Last error: {channel.lastErrorCode}</p>
               )}
             </div>
           </article>

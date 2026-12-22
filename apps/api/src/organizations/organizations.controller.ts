@@ -30,6 +30,7 @@ import {
   UpdateOrganizationMfaPolicyDto,
   UpdateOrganizationDto,
   UpdateOrganizationBrandingDto,
+  UpdateWidgetSettingsDto,
   UpdateOrganizationOidcDto,
   UpdateOrganizationDeletionPolicyDto,
   ReauthenticateOrganizationDto,
@@ -215,6 +216,28 @@ export class OrganizationsController {
       request.user.id,
       request.membership.role,
       body.brandColor,
+    );
+  }
+
+  @Get('organizations/:organizationId/widget-settings')
+  @UseGuards(OrganizationGuard)
+  @RequirePermission('organization.read')
+  widgetSettings(@Req() request: ScopedRequest) {
+    return this.organizationDomain.widgetSettings(
+      request.membership.organizationId,
+      request.membership.role,
+    );
+  }
+
+  @Patch('organizations/:organizationId/widget-settings')
+  @UseGuards(OrganizationGuard)
+  @RequirePermission('organization.update')
+  updateWidgetSettings(@Req() request: ScopedRequest, @Body() body: UpdateWidgetSettingsDto) {
+    return this.organizationDomain.updateWidgetSettings(
+      request.membership.organizationId,
+      request.user.id,
+      request.membership.role,
+      body.identityLinkingEnabled,
     );
   }
 

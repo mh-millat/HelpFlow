@@ -15,6 +15,7 @@ const environmentSchema = z
       .refine((value) => value.startsWith('redis://') || value.startsWith('rediss://'), {
         message: 'REDIS_URL must use the Redis protocol',
       }),
+    EMAIL_SINK_DIR: z.string().min(1).optional(),
     S3_ENDPOINT: z.url().optional(),
     S3_REGION: z.string().min(1).optional(),
     S3_BUCKET: z.string().min(1).optional(),

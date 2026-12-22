@@ -107,7 +107,7 @@ export function PublicKnowledgeArticle({ initialLocale = 'en' }: { initialLocale
 
   return (
     <main className="container py-4 py-lg-5" style={{ maxWidth: 900 }}>
-      <Link className="small text-decoration-none" href={`/help/${organizationSlug}`}>
+      <Link className="text-sm no-underline" href={`/help/${organizationSlug}`}>
         ← {organizationName} help center
       </Link>
       {loading ? (
@@ -115,31 +115,31 @@ export function PublicKnowledgeArticle({ initialLocale = 'en' }: { initialLocale
           Loading article…
         </p>
       ) : error && !article ? (
-        <div className="alert alert-danger mt-4" role="alert">
+        <div className="hf-alert-danger mt-4" role="alert">
           {error}
         </div>
       ) : article ? (
-        <article className="panel p-3 p-md-5 mt-4">
+        <article className="panel p-3 md:p-5 mt-4">
           {article.category && (
             <Link
-              className="badge text-bg-light text-decoration-none mb-3"
+              className="hf-badge bg-slate-100 text-slate-700 no-underline mb-3"
               href={`/help/${organizationSlug}?category=${article.category.slug}`}
             >
               {article.category.name}
             </Link>
           )}
-          <h1 className="display-6 fw-semibold">{article.title}</h1>
-          <p className="lead text-secondary">{article.summary}</p>
-          <p className="small text-secondary">
+          <h1 className="text-3xl font-semibold tracking-tight font-semibold">{article.title}</h1>
+          <p className="text-lg leading-relaxed text-secondary">{article.summary}</p>
+          <p className="text-sm text-secondary">
             Updated {new Date(article.updatedAt).toLocaleDateString()}
           </p>
           <hr />
           <SafeMarkdown content={article.content} />
           {article.tags.length > 0 && (
-            <div className="d-flex flex-wrap gap-2 mt-4">
+            <div className="flex flex-wrap gap-2 mt-4">
               {article.tags.map(({ tag }) => (
                 <Link
-                  className="badge text-bg-secondary text-decoration-none"
+                  className="hf-badge bg-slate-600 text-white no-underline"
                   href={`/help/${organizationSlug}?tag=${tag.slug}`}
                   key={tag.id}
                 >
@@ -148,21 +148,21 @@ export function PublicKnowledgeArticle({ initialLocale = 'en' }: { initialLocale
               ))}
             </div>
           )}
-          <section aria-labelledby="article-feedback" className="border-top mt-5 pt-4 text-center">
-            <h2 className="h5" id="article-feedback">
+          <section aria-labelledby="article-feedback" className="border-t mt-5 pt-4 text-center">
+            <h2 className="text-lg font-semibold tracking-tight" id="article-feedback">
               Was this article helpful?
             </h2>
-            <p className="small text-secondary">
+            <p className="text-sm text-secondary">
               {article.feedbackCounts.helpful} found this helpful
             </p>
             {notice ? (
-              <p className="text-success" role="status">
+              <p className="text-emerald-700" role="status">
                 {notice}
               </p>
             ) : (
-              <div className="d-flex justify-content-center gap-2">
+              <div className="flex justify-center gap-2">
                 <button
-                  className="btn btn-outline-primary"
+                  className="hf-button-outline-primary"
                   disabled={busy}
                   onClick={() => void vote(true)}
                   type="button"
@@ -170,7 +170,7 @@ export function PublicKnowledgeArticle({ initialLocale = 'en' }: { initialLocale
                   Yes
                 </button>
                 <button
-                  className="btn btn-outline-secondary"
+                  className="hf-button-outline-secondary"
                   disabled={busy}
                   onClick={() => void vote(false)}
                   type="button"
@@ -180,7 +180,7 @@ export function PublicKnowledgeArticle({ initialLocale = 'en' }: { initialLocale
               </div>
             )}
             {error && (
-              <p className="text-danger mt-2" role="alert">
+              <p className="text-red-700 mt-2" role="alert">
                 {error}
               </p>
             )}

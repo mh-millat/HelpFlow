@@ -324,13 +324,13 @@ export function KnowledgeAdminPage() {
   }
 
   return (
-    <div className="app-shell min-vh-100 d-flex flex-column flex-md-row">
-      <aside className="sidebar d-flex flex-column p-3 p-lg-4">
-        <Link className="d-flex align-items-center gap-2 mb-4" href="/workspace">
+    <div className="app-shell min-h-screen flex flex-col md:flex-row">
+      <aside className="sidebar flex flex-col p-3 lg:p-4">
+        <Link className="flex items-center gap-2 mb-4" href="/workspace">
           <span className="brand-mark">H</span>
           <span className="brand-name">HelpFlow</span>
         </Link>
-        <nav aria-label="Workspace" className="sidebar-nav d-grid gap-2">
+        <nav aria-label="Workspace" className="sidebar-nav grid gap-2">
           <Link className="sidebar-link p-2" href="/workspace">
             Workspace
           </Link>
@@ -348,16 +348,16 @@ export function KnowledgeAdminPage() {
           </span>
         </nav>
       </aside>
-      <main className="main-content flex-grow-1 p-3 p-lg-4">
-        <header className="topbar d-flex flex-wrap align-items-center justify-content-between gap-3 rounded-4 px-3 px-lg-4 py-3">
+      <main className="main-content grow p-3 lg:p-4">
+        <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4 py-3">
           <div>
             <p className="eyebrow mb-1">Self-service content</p>
             <h1 className="page-title mb-0">Knowledge base</h1>
           </div>
-          <label className="form-label mb-0">
+          <label className="hf-label mb-0">
             Organization
             <select
-              className="form-select mt-1"
+              className="hf-select mt-1"
               onChange={(event) => setOrganizationId(event.target.value)}
               value={organizationId}
             >
@@ -369,13 +369,17 @@ export function KnowledgeAdminPage() {
             </select>
           </label>
           {active && (
-            <Link className="btn btn-outline-primary" href={`/help/${active.slug}`} target="_blank">
+            <Link
+              className="hf-button-outline-primary"
+              href={`/help/${active.slug}`}
+              target="_blank"
+            >
               Open help center
             </Link>
           )}
           {canManage && (
             <button
-              className="btn btn-primary"
+              className="hf-button-primary"
               onClick={() => {
                 setSelected(null);
                 setDraftContent('');
@@ -388,43 +392,43 @@ export function KnowledgeAdminPage() {
           )}
         </header>
         {error && (
-          <div className="alert alert-danger mt-3" role="alert">
+          <div className="hf-alert-danger mt-3" role="alert">
             {error}
           </div>
         )}
         {notice && (
-          <div className="alert alert-success mt-3" role="status">
+          <div className="hf-alert-success mt-3" role="status">
             {notice}
           </div>
         )}
-        <div className="row g-3 mt-1">
-          <section className="col-12 col-xl-5" aria-labelledby="articles-heading">
-            <div className="panel p-3 p-lg-4">
-              <h2 className="h4" id="articles-heading">
+        <div className="grid grid-cols-12 gap-3 mt-1">
+          <section className="col-span-12 xl:col-span-5" aria-labelledby="articles-heading">
+            <div className="panel p-3 lg:p-4">
+              <h2 className="text-xl font-semibold tracking-tight" id="articles-heading">
                 Articles
               </h2>
               <form
-                className="row g-2"
+                className="grid grid-cols-12 gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void loadArticles();
                 }}
               >
-                <label className="col-12">
-                  <span className="visually-hidden">Search articles</span>
+                <label className="col-span-12">
+                  <span className="sr-only">Search articles</span>
                   <input
-                    className="form-control"
+                    className="hf-input"
                     maxLength={180}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search titles and content"
                     value={query}
                   />
                 </label>
-                <label className="col-6">
-                  <span className="visually-hidden">Filter status</span>
+                <label className="col-span-6">
+                  <span className="sr-only">Filter status</span>
                   <select
                     aria-label="Filter status"
-                    className="form-select"
+                    className="hf-select"
                     onChange={(event) => setStatus(event.target.value)}
                     value={status}
                   >
@@ -434,11 +438,11 @@ export function KnowledgeAdminPage() {
                     <option>ARCHIVED</option>
                   </select>
                 </label>
-                <label className="col-6">
-                  <span className="visually-hidden">Filter visibility</span>
+                <label className="col-span-6">
+                  <span className="sr-only">Filter visibility</span>
                   <select
                     aria-label="Filter visibility"
-                    className="form-select"
+                    className="hf-select"
                     onChange={(event) => setVisibility(event.target.value)}
                     value={visibility}
                   >
@@ -447,11 +451,11 @@ export function KnowledgeAdminPage() {
                     <option>PRIVATE</option>
                   </select>
                 </label>
-                <label className="col-6">
-                  <span className="visually-hidden">Sort articles</span>
+                <label className="col-span-6">
+                  <span className="sr-only">Sort articles</span>
                   <select
                     aria-label="Sort articles"
-                    className="form-select"
+                    className="hf-select"
                     onChange={(event) => setSortBy(event.target.value)}
                     value={sortBy}
                   >
@@ -468,16 +472,16 @@ export function KnowledgeAdminPage() {
               ) : articles.length === 0 ? (
                 <p className="text-secondary mt-3">No articles match these filters.</p>
               ) : (
-                <div className="list-group mt-3">
+                <div className="hf-list mt-3">
                   {articles.map((article) => (
                     <button
-                      className={`list-group-item list-group-item-action ${selected?.id === article.id ? 'active' : ''}`}
+                      className={`hf-list-item-action ${selected?.id === article.id ? 'active' : ''}`}
                       key={article.id}
                       onClick={() => void selectArticle(article)}
                       type="button"
                     >
-                      <span className="fw-semibold d-block">{article.title}</span>
-                      <span className="small">
+                      <span className="font-semibold block">{article.title}</span>
+                      <span className="text-sm">
                         {article.status} · {article.visibility} ·{' '}
                         {article.category?.name ?? 'Uncategorized'}
                       </span>
@@ -487,7 +491,7 @@ export function KnowledgeAdminPage() {
               )}
               {nextCursor && (
                 <button
-                  className="btn btn-outline-secondary mt-3"
+                  className="hf-button-outline-secondary mt-3"
                   disabled={loading}
                   onClick={() => void loadArticles(nextCursor)}
                   type="button"
@@ -496,52 +500,52 @@ export function KnowledgeAdminPage() {
                 </button>
               )}
             </div>
-            <div className="panel p-3 p-lg-4 mt-3">
-              <h2 className="h5">Categories and tags</h2>
+            <div className="panel p-3 lg:p-4 mt-3">
+              <h2 className="text-lg font-semibold tracking-tight">Categories and tags</h2>
               {canManage && (
                 <>
                   <form
-                    className="d-flex gap-2 mb-3"
+                    className="flex gap-2 mb-3"
                     onSubmit={(event) => void createNamedItem(event, 'categories')}
                   >
                     <input
                       aria-label="New category name"
-                      className="form-control"
+                      className="hf-input"
                       maxLength={80}
                       name="name"
                       placeholder="New category"
                       required
                     />
-                    <button className="btn btn-outline-primary" disabled={busy} type="submit">
+                    <button className="hf-button-outline-primary" disabled={busy} type="submit">
                       Add
                     </button>
                   </form>
                   <form
-                    className="d-flex gap-2 mb-3"
+                    className="flex gap-2 mb-3"
                     onSubmit={(event) => void createNamedItem(event, 'tags')}
                   >
                     <input
                       aria-label="New tag name"
-                      className="form-control"
+                      className="hf-input"
                       maxLength={40}
                       name="name"
                       placeholder="New tag"
                       required
                     />
-                    <button className="btn btn-outline-primary" disabled={busy} type="submit">
+                    <button className="hf-button-outline-primary" disabled={busy} type="submit">
                       Add
                     </button>
                   </form>
                 </>
               )}
-              <div className="d-flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 {categories.map((item) => (
-                  <span className="badge text-bg-light" key={item.id}>
+                  <span className="hf-badge bg-slate-100 text-slate-700" key={item.id}>
                     {item.name}
                     {canManage && (
                       <button
                         aria-label={`Delete ${item.name} category`}
-                        className="btn-close ms-2"
+                        className="hf-close ms-2"
                         onClick={() => void deleteNamedItem('categories', item.id)}
                         type="button"
                       />
@@ -549,12 +553,12 @@ export function KnowledgeAdminPage() {
                   </span>
                 ))}
                 {tags.map((item) => (
-                  <span className="badge text-bg-secondary" key={item.id}>
+                  <span className="hf-badge bg-slate-600 text-white" key={item.id}>
                     {item.name}
                     {canManage && (
                       <button
                         aria-label={`Delete ${item.name} tag`}
-                        className="btn-close btn-close-white ms-2"
+                        className="hf-close hf-close hf-close-white ms-2"
                         onClick={() => void deleteNamedItem('tags', item.id)}
                         type="button"
                       />
@@ -564,8 +568,8 @@ export function KnowledgeAdminPage() {
               </div>
             </div>
           </section>
-          <section className="col-12 col-xl-7" aria-label="Article editor and preview">
-            <div className="panel p-3 p-lg-4">
+          <section className="col-span-12 xl:col-span-7" aria-label="Article editor and preview">
+            <div className="panel p-3 lg:p-4">
               {!selected && !canManage ? (
                 <p className="text-secondary mb-0">
                   Choose an article to preview it. Only Owners and Admins can create or edit
@@ -574,15 +578,19 @@ export function KnowledgeAdminPage() {
               ) : selected || canManage ? (
                 <>
                   {selected && (
-                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
                       <div>
-                        <span className="badge text-bg-secondary me-2">{selected.status}</span>
-                        <span className="badge text-bg-light">{selected.visibility}</span>
+                        <span className="hf-badge bg-slate-600 text-white me-2">
+                          {selected.status}
+                        </span>
+                        <span className="hf-badge bg-slate-100 text-slate-700">
+                          {selected.visibility}
+                        </span>
                       </div>
-                      <div className="d-flex gap-2">
+                      <div className="flex gap-2">
                         {canManage && selected.status !== 'PUBLISHED' && (
                           <button
-                            className="btn btn-sm btn-success"
+                            className="hf-button-sm hf-button-success"
                             disabled={busy}
                             onClick={() => void lifecycle('publish')}
                             type="button"
@@ -592,7 +600,7 @@ export function KnowledgeAdminPage() {
                         )}
                         {canManage && selected.status !== 'ARCHIVED' && (
                           <button
-                            className="btn btn-sm btn-outline-secondary"
+                            className="hf-button-sm hf-button-outline-secondary"
                             disabled={busy}
                             onClick={() => void lifecycle('archive')}
                             type="button"
@@ -602,7 +610,7 @@ export function KnowledgeAdminPage() {
                         )}
                         {canManage && (
                           <button
-                            className="btn btn-sm btn-outline-danger"
+                            className="hf-button-sm hf-button-outline-danger"
                             disabled={busy}
                             onClick={() => void lifecycle('delete')}
                             type="button"
@@ -614,10 +622,10 @@ export function KnowledgeAdminPage() {
                     </div>
                   )}
                   {canManage && (
-                    <div className="btn-group mb-3">
+                    <div className="hf-button-group mb-3">
                       <button
                         aria-pressed={!preview}
-                        className={`btn ${preview ? 'btn-outline-primary' : 'btn-primary'}`}
+                        className={`hf-button ${preview ? 'hf-button-outline-primary' : 'hf-button-primary'}`}
                         onClick={() => setPreview(false)}
                         type="button"
                       >
@@ -625,7 +633,7 @@ export function KnowledgeAdminPage() {
                       </button>
                       <button
                         aria-pressed={preview}
-                        className={`btn ${preview ? 'btn-primary' : 'btn-outline-primary'}`}
+                        className={`hf-button ${preview ? 'hf-button-primary' : 'hf-button-outline-primary'}`}
                         onClick={() => setPreview(true)}
                         type="button"
                       >
@@ -636,19 +644,19 @@ export function KnowledgeAdminPage() {
                   {preview ? (
                     <article>
                       <h2>{selected?.title ?? 'Draft preview'}</h2>
-                      <p className="lead">{selected?.summary}</p>
+                      <p className="text-lg leading-relaxed">{selected?.summary}</p>
                       <SafeMarkdown content={draftContent} />
                     </article>
                   ) : canManage ? (
                     <form
-                      className="row g-3"
+                      className="grid grid-cols-12 gap-3"
                       key={selected?.id ?? 'new-article'}
                       onSubmit={(event) => void saveArticle(event)}
                     >
-                      <label className="col-md-8 form-label">
+                      <label className="md:col-span-8 hf-label">
                         Title
                         <input
-                          className="form-control mt-1"
+                          className="hf-input mt-1"
                           defaultValue={selected?.title ?? ''}
                           maxLength={180}
                           minLength={3}
@@ -656,20 +664,20 @@ export function KnowledgeAdminPage() {
                           required
                         />
                       </label>
-                      <label className="col-md-4 form-label">
+                      <label className="md:col-span-4 hf-label">
                         Slug
                         <input
-                          className="form-control mt-1"
+                          className="hf-input mt-1"
                           defaultValue={selected?.slug ?? ''}
                           maxLength={200}
                           name="slug"
                           placeholder="generated-from-title"
                         />
                       </label>
-                      <label className="col-12 form-label">
+                      <label className="col-span-12 hf-label">
                         Summary
                         <textarea
-                          className="form-control mt-1"
+                          className="hf-input mt-1"
                           defaultValue={selected?.summary ?? ''}
                           maxLength={500}
                           name="summary"
@@ -677,10 +685,10 @@ export function KnowledgeAdminPage() {
                           rows={2}
                         />
                       </label>
-                      <label className="col-md-6 form-label">
+                      <label className="md:col-span-6 hf-label">
                         Visibility
                         <select
-                          className="form-select mt-1"
+                          className="hf-select mt-1"
                           defaultValue={selected?.visibility ?? 'PRIVATE'}
                           name="visibility"
                         >
@@ -688,10 +696,10 @@ export function KnowledgeAdminPage() {
                           <option value="PUBLIC">Public help center</option>
                         </select>
                       </label>
-                      <label className="col-md-6 form-label">
+                      <label className="md:col-span-6 hf-label">
                         Language code
                         <input
-                          className="form-control mt-1"
+                          className="hf-input mt-1"
                           defaultValue={selected?.locale ?? 'en'}
                           maxLength={16}
                           name="locale"
@@ -700,23 +708,23 @@ export function KnowledgeAdminPage() {
                         />
                       </label>
                       {!selected && (
-                        <label className="col-md-6 form-label">
+                        <label className="md:col-span-6 hf-label">
                           Translation group UUID{' '}
-                          <span className="small text-secondary">
+                          <span className="text-sm text-secondary">
                             Leave blank for a new article family.
                           </span>
                           <input
-                            className="form-control mt-1 font-monospace"
+                            className="hf-input mt-1 font-mono"
                             maxLength={36}
                             name="translationGroupId"
                             placeholder="Optional UUID from another language version"
                           />
                         </label>
                       )}
-                      <label className="col-md-6 form-label">
+                      <label className="md:col-span-6 hf-label">
                         Category
                         <select
-                          className="form-select mt-1"
+                          className="hf-select mt-1"
                           defaultValue={selected?.categoryId ?? ''}
                           name="categoryId"
                         >
@@ -728,10 +736,10 @@ export function KnowledgeAdminPage() {
                           ))}
                         </select>
                       </label>
-                      <label className="col-12 form-label">
+                      <label className="col-span-12 hf-label">
                         Tags
                         <select
-                          className="form-select mt-1"
+                          className="hf-select mt-1"
                           defaultValue={selected?.tags.map(({ tag }) => tag.id) ?? []}
                           multiple
                           name="tagIds"
@@ -744,14 +752,14 @@ export function KnowledgeAdminPage() {
                           ))}
                         </select>
                       </label>
-                      <label className="col-12 form-label">
+                      <label className="col-span-12 hf-label">
                         Article content{' '}
-                        <span className="small text-secondary">
+                        <span className="text-sm text-secondary">
                           Safe Markdown: headings, lists, quotes, bold, italic, code, and
                           HTTPS/email links. Raw HTML is removed.
                         </span>
                         <textarea
-                          className="form-control font-monospace mt-1"
+                          className="hf-input font-mono mt-1"
                           defaultValue={selected?.content ?? ''}
                           maxLength={30000}
                           name="content"
@@ -760,8 +768,8 @@ export function KnowledgeAdminPage() {
                           rows={14}
                         />
                       </label>
-                      <div className="col-12">
-                        <button className="btn btn-primary" disabled={busy} type="submit">
+                      <div className="col-span-12">
+                        <button className="hf-button-primary" disabled={busy} type="submit">
                           {busy ? 'Saving…' : selected ? 'Save changes' : 'Create draft'}
                         </button>
                       </div>
@@ -769,25 +777,25 @@ export function KnowledgeAdminPage() {
                   ) : (
                     <article>
                       <h2>{selected?.title}</h2>
-                      <p className="lead">{selected?.summary}</p>
+                      <p className="text-lg leading-relaxed">{selected?.summary}</p>
                       <SafeMarkdown content={draftContent} />
                     </article>
                   )}
                   {selected && (
-                    <section
-                      className="mt-4 border-top pt-3"
-                      aria-labelledby="source-files-heading"
-                    >
-                      <h3 className="h5" id="source-files-heading">
+                    <section className="mt-4 border-t pt-3" aria-labelledby="source-files-heading">
+                      <h3
+                        className="text-lg font-semibold tracking-tight"
+                        id="source-files-heading"
+                      >
                         Source files
                       </h3>
                       {canManage && (
-                        <form className="d-flex flex-wrap gap-2 mb-3" onSubmit={uploadSource}>
-                          <label className="form-label mb-0">
+                        <form className="flex flex-wrap gap-2 mb-3" onSubmit={uploadSource}>
+                          <label className="hf-label mb-0">
                             Upload TXT, Markdown, or CSV (up to 2 MiB)
                             <input
                               accept=".txt,.md,.csv,text/plain,text/markdown,text/csv"
-                              className="form-control"
+                              className="hf-input"
                               disabled={busy}
                               name="file"
                               required
@@ -795,7 +803,7 @@ export function KnowledgeAdminPage() {
                             />
                           </label>
                           <button
-                            className="btn btn-outline-primary align-self-end"
+                            className="hf-button-outline-primary self-end"
                             disabled={busy}
                             type="submit"
                           >
@@ -804,14 +812,16 @@ export function KnowledgeAdminPage() {
                         </form>
                       )}
                       {sources.length ? (
-                        <ul className="list-group list-group-flush">
+                        <ul className="hf-list-flush">
                           {sources.map((source) => (
-                            <li className="list-group-item px-0" key={source.id}>
-                              <span className="fw-semibold">
+                            <li className="hf-list-item px-0" key={source.id}>
+                              <span className="font-semibold">
                                 v{source.version} · {source.fileName}
                               </span>
-                              <span className="ms-2 badge text-bg-secondary">{source.status}</span>
-                              <span className="d-block small text-secondary">
+                              <span className="ms-2 hf-badge bg-slate-600 text-white">
+                                {source.status}
+                              </span>
+                              <span className="block text-sm text-secondary">
                                 {source.byteSize} bytes · {source.attempts} attempts
                                 {source.lastError ? ` · ${source.lastError}` : ''}
                               </span>
@@ -825,12 +835,14 @@ export function KnowledgeAdminPage() {
                   )}
                   {selected && (
                     <details className="mt-4">
-                      <summary className="fw-semibold">Version history ({versions.length})</summary>
-                      <ol className="list-group list-group-flush mt-2">
+                      <summary className="font-semibold">
+                        Version history ({versions.length})
+                      </summary>
+                      <ol className="hf-list-flush mt-2">
                         {versions.map((version) => (
-                          <li className="list-group-item px-0" key={version.id}>
+                          <li className="hf-list-item px-0" key={version.id}>
                             Version {version.version}: {version.title}
-                            <span className="d-block small text-secondary">
+                            <span className="block text-sm text-secondary">
                               {new Date(version.createdAt).toLocaleString()}
                             </span>
                           </li>

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -213,18 +212,13 @@ export function SlaPage() {
   }
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
-        <Link href="/workspace">Workspace</Link>
-        <Link href="/inbox">Inbox</Link>
-        <Link href="/customers">Customers</Link>
-      </nav>
-      <h1 className="h2">Routing and SLA</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Routing and SLA</h1>
       <p className="text-secondary">
         Configure organization-local business hours, response targets, and review tracked tickets.
       </p>
       {orgs.length > 1 && (
         <select
-          className="form-select mb-3"
+          className="hf-select mb-3"
           aria-label="Organization"
           value={orgId}
           onChange={(e) => setOrgId(e.target.value)}
@@ -237,34 +231,34 @@ export function SlaPage() {
         </select>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-success" role="status">
+        <div className="hf-alert-success" role="status">
           {notice}
         </div>
       )}
       {manager && (
         <>
-          <section className="card p-3 my-3">
-            <h2 className="h5">Business hours</h2>
+          <section className="hf-card p-3 my-3">
+            <h2 className="text-lg font-semibold tracking-tight">Business hours</h2>
             <form onSubmit={saveSettings}>
-              <label className="form-label">
+              <label className="hf-label">
                 IANA timezone
                 <input
-                  className="form-control"
+                  className="hf-input"
                   value={settings.timezone}
                   onChange={(e) => setSettings({ ...settings, timezone: e.target.value })}
                   placeholder="Asia/Dhaka"
                   required
                 />
               </label>
-              <label className="form-label ms-md-3">
+              <label className="hf-label md:ms-3">
                 Assignment strategy
                 <select
-                  className="form-select"
+                  className="hf-select"
                   value={settings.routingStrategy}
                   onChange={(event) =>
                     setSettings({
@@ -278,13 +272,13 @@ export function SlaPage() {
                 </select>
               </label>
               <fieldset className="border rounded p-3 my-3">
-                <legend className="float-none w-auto fs-6 px-2">
+                <legend className="float-none w-auto text-base px-2">
                   Deterministic routing constraints
                 </legend>
-                <label className="form-label">
+                <label className="hf-label">
                   Route to team
                   <select
-                    className="form-select"
+                    className="hf-select"
                     value={settings.routingPolicy.teamId ?? ''}
                     onChange={(event) =>
                       setSettings({
@@ -304,10 +298,10 @@ export function SlaPage() {
                     ))}
                   </select>
                 </label>
-                <label className="form-label ms-md-3">
+                <label className="hf-label md:ms-3">
                   Channels (comma separated: PORTAL, STAFF; empty means all)
                   <input
-                    className="form-control"
+                    className="hf-input"
                     value={(settings.routingPolicy.channels ?? []).join(', ')}
                     onChange={(event) =>
                       setSettings({
@@ -323,10 +317,10 @@ export function SlaPage() {
                     }
                   />
                 </label>
-                <label className="form-label ms-md-3">
+                <label className="hf-label md:ms-3">
                   Priorities (comma separated; empty means all)
                   <input
-                    className="form-control"
+                    className="hf-input"
                     value={(settings.routingPolicy.priorities ?? []).join(', ')}
                     onChange={(event) =>
                       setSettings({
@@ -342,9 +336,9 @@ export function SlaPage() {
                     }
                   />
                 </label>
-                <div className="form-check">
+                <div className="hf-check">
                   <input
-                    className="form-check-input"
+                    className="hf-check-input"
                     type="checkbox"
                     id="route-business-hours"
                     checked={settings.routingPolicy.businessHoursOnly ?? false}
@@ -358,16 +352,16 @@ export function SlaPage() {
                       })
                     }
                   />
-                  <label className="form-check-label" htmlFor="route-business-hours">
+                  <label className="hf-check-label" htmlFor="route-business-hours">
                     Route only during configured business hours
                   </label>
                 </div>
-                <p className="small text-secondary mb-0">
+                <p className="text-sm text-secondary mb-0">
                   Policy mismatches remain unassigned and are recorded as a fallback. Team
                   membership is checked within the current organization.
                 </p>
               </fieldset>
-              <div className="row g-2">
+              <div className="grid grid-cols-12 gap-2">
                 {[
                   ['1', 'Monday'],
                   ['2', 'Tuesday'],
@@ -377,12 +371,12 @@ export function SlaPage() {
                   ['6', 'Saturday'],
                   ['0', 'Sunday'],
                 ].map(([day, label]) => (
-                  <div className="col-12 col-md-6 col-lg-4" key={day}>
-                    <label className="form-label">
+                  <div className="col-span-12 md:col-span-6 lg:col-span-4" key={day}>
+                    <label className="hf-label">
                       {label}
-                      <div className="d-flex gap-2">
+                      <div className="flex gap-2">
                         <input
-                          className="form-control"
+                          className="hf-input"
                           type="time"
                           aria-label={`${label} start`}
                           value={settings.weeklySchedule[day]?.start ?? ''}
@@ -395,7 +389,7 @@ export function SlaPage() {
                           }
                         />
                         <input
-                          className="form-control"
+                          className="hf-input"
                           type="time"
                           aria-label={`${label} end`}
                           value={settings.weeklySchedule[day]?.end ?? ''}
@@ -411,7 +405,7 @@ export function SlaPage() {
                     </label>
                     <button
                       type="button"
-                      className="btn btn-sm btn-link"
+                      className="hf-button-sm hf-button-link"
                       onClick={() =>
                         setSettings((value) => {
                           const weeklySchedule = { ...value.weeklySchedule };
@@ -425,13 +419,13 @@ export function SlaPage() {
                   </div>
                 ))}
               </div>
-              <button className="btn btn-primary" disabled={busy}>
+              <button className="hf-button-primary" disabled={busy}>
                 {busy ? 'Saving…' : 'Save business hours'}
               </button>
             </form>
           </section>
-          <section className="card p-3 my-3">
-            <h2 className="h5">Advanced routing profiles</h2>
+          <section className="hf-card p-3 my-3">
+            <h2 className="text-lg font-semibold tracking-tight">Advanced routing profiles</h2>
             <p className="text-secondary">
               Set capacity limits, ticket category skills, and preferred language codes. Empty
               skills/languages match any ticket.
@@ -439,11 +433,11 @@ export function SlaPage() {
             {profiles.length === 0 ? (
               <p>No active Agents or Supervisors are available.</p>
             ) : (
-              <form className="row g-2" onSubmit={saveProfile}>
-                <label className="col form-label">
+              <form className="grid grid-cols-12 gap-2" onSubmit={saveProfile}>
+                <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
                   Member
                   <select
-                    className="form-select"
+                    className="hf-select"
                     value={profileUserId}
                     onChange={(e) => {
                       const userId = e.target.value;
@@ -463,10 +457,10 @@ export function SlaPage() {
                     ))}
                   </select>
                 </label>
-                <label className="col form-label">
+                <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
                   Capacity
                   <input
-                    className="form-control"
+                    className="hf-input"
                     type="number"
                     min="1"
                     max="1000"
@@ -474,77 +468,77 @@ export function SlaPage() {
                     onChange={(e) => setProfileCapacity(Number(e.target.value))}
                   />
                 </label>
-                <label className="col form-label">
+                <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
                   Skills
                   <input
-                    className="form-control"
+                    className="hf-input"
                     value={profileSkills}
                     onChange={(e) => setProfileSkills(e.target.value)}
                     placeholder="BILLING, TECHNICAL"
                   />
                 </label>
-                <label className="col form-label">
+                <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
                   Languages
                   <input
-                    className="form-control"
+                    className="hf-input"
                     value={profileLanguages}
                     onChange={(e) => setProfileLanguages(e.target.value)}
                     placeholder="en, bn, fr-CA"
                   />
                 </label>
-                <div className="col-12">
-                  <button className="btn btn-primary" disabled={busy || !profileUserId}>
+                <div className="col-span-12">
+                  <button className="hf-button-primary" disabled={busy || !profileUserId}>
                     Save routing profile
                   </button>
                 </div>
               </form>
             )}
           </section>
-          <section className="card p-3 my-3">
-            <h2 className="h5">Create SLA policy</h2>
-            <form onSubmit={createPolicy} className="row g-2">
-              <label className="col-12 col-md form-label">
+          <section className="hf-card p-3 my-3">
+            <h2 className="text-lg font-semibold tracking-tight">Create SLA policy</h2>
+            <form onSubmit={createPolicy} className="grid grid-cols-12 gap-2">
+              <label className="col-span-12 md:col-span-3 hf-label">
                 Name
                 <input
-                  className="form-control"
+                  className="hf-input"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
                   maxLength={120}
                 />
               </label>
-              <label className="col form-label">
+              <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
                 First response minutes
                 <input
-                  className="form-control"
+                  className="hf-input"
                   type="number"
                   min="1"
                   value={first}
                   onChange={(e) => setFirst(Number(e.target.value))}
                 />
               </label>
-              <label className="col form-label">
+              <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
                 Resolution minutes
                 <input
-                  className="form-control"
+                  className="hf-input"
                   type="number"
                   min="1"
                   value={resolution}
                   onChange={(e) => setResolution(Number(e.target.value))}
                 />
               </label>
-              <label className="col form-label">
+              <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
                 Warning minutes
                 <input
-                  className="form-control"
+                  className="hf-input"
                   type="number"
                   min="0"
                   value={warning}
                   onChange={(e) => setWarning(Number(e.target.value))}
                 />
               </label>
-              <div className="col-12">
-                <button className="btn btn-primary" disabled={busy}>
+              <div className="col-span-12">
+                <button className="hf-button-primary" disabled={busy}>
                   Save enabled policy
                 </button>
               </div>
@@ -553,13 +547,13 @@ export function SlaPage() {
         </>
       )}
       <section>
-        <h2 className="h5">Policies</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Policies</h2>
         {policies.length === 0 ? (
           <p>No policies configured.</p>
         ) : (
-          <div className="list-group">
+          <div className="hf-list">
             {policies.map((policy) => (
-              <article key={policy.id} className="list-group-item">
+              <article key={policy.id} className="hf-list-item">
                 {policy.name} · first response {policy.firstResponseMinutes} minutes · resolution{' '}
                 {policy.resolutionMinutes} minutes · {policy.enabled ? 'enabled' : 'paused'}
               </article>
@@ -568,12 +562,12 @@ export function SlaPage() {
         )}
       </section>
       <section className="mt-4">
-        <h2 className="h5">Tracked tickets</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Tracked tickets</h2>
         {tickets.length === 0 ? (
           <p>No tickets are being tracked.</p>
         ) : (
-          <div className="table-responsive">
-            <table className="table">
+          <div className="hf-table-responsive">
+            <table className="hf-table">
               <thead>
                 <tr>
                   <th>Ticket</th>
@@ -595,7 +589,7 @@ export function SlaPage() {
                     <td>
                       {canAssign && sla.ticket.status !== 'RESOLVED' && (
                         <button
-                          className="btn btn-sm btn-outline-primary"
+                          className="hf-button-sm hf-button-outline-primary"
                           onClick={() => void route(sla.ticketId)}
                         >
                           Route least-active

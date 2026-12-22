@@ -151,8 +151,8 @@ begins and recorded in the lockfile.
   Web application         Next.js App Router +    Dashboard, customer
                           React + TypeScript      portal, public pages
 
-  Styling                 Tailwind CSS +         Responsive UI and
-                          Bootstrap               design system
+  Styling                 Tailwind CSS 4          Responsive UI and
+                          utilities               design system
 
   Backend API             NestJS + TypeScript     Modular REST API and
                                                   WebSocket gateway
@@ -212,10 +212,7 @@ begins and recorded in the lockfile.
                           on launch market        
   -----------------------------------------------------------------------
 
-Use Tailwind CSS and Bootstrap together through a documented component
-and styling boundary. Tailwind utility classes and Bootstrap components
-must share approved design tokens and must not introduce conflicting
-resets, duplicated component styles, or inconsistent responsive rules.
+Use Tailwind CSS 4 as the single styling framework. Use its utility classes, shared design tokens, and reusable application component styles; avoid adding another CSS framework or unnecessary dependencies.
 
 ### Why PostgreSQL
 
@@ -1195,8 +1192,7 @@ and documentation before moving on.
 **Frontend**
 
 -   Create Next.js App Router application.
--   Configure TypeScript, Tailwind CSS, and Bootstrap with the shared
-    styling boundary defined in Section 3.
+-   Configure TypeScript and Tailwind CSS 4 with the shared styling boundary defined in Section 3.
 -   Establish shared layout and design tokens.
 -   Add loading, error, and not-found patterns.
 -   Add typed API client configuration.

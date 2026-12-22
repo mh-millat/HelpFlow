@@ -12,5 +12,6 @@ apps/api/src/generated/prisma/
 .DS_Store
 .turbo/
 .local-emails/
+.local/
 prisma/*.db
 prisma/*.db-journal

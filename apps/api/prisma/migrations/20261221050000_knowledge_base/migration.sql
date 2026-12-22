@@ -1,4 +1,4 @@
-﻿CREATE TYPE "KnowledgeArticleStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'ARCHIVED');
+CREATE TYPE "KnowledgeArticleStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'ARCHIVED');
 CREATE TYPE "KnowledgeVisibility" AS ENUM ('PUBLIC', 'PRIVATE');
 CREATE TYPE "KnowledgeFeedbackVote" AS ENUM ('HELPFUL', 'NOT_HELPFUL');
 

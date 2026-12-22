@@ -158,11 +158,11 @@ export function WorkspacePage() {
     return (
       <main className="container py-5">
         <div className="panel mx-auto p-4" style={{ maxWidth: 640 }}>
-          <div className="alert alert-danger" role="alert">
+          <div className="hf-alert-danger" role="alert">
             {error || 'The account could not be loaded.'}
           </div>
           <button
-            className="btn btn-outline-primary"
+            className="hf-button-outline-primary"
             onClick={() => {
               setInitialLoading(true);
               void loadWorkspace();
@@ -171,7 +171,7 @@ export function WorkspacePage() {
           >
             Try again
           </button>
-          <Link className="btn btn-link" href="/login">
+          <Link className="hf-button-link" href="/login">
             Sign in
           </Link>
         </div>
@@ -179,9 +179,9 @@ export function WorkspacePage() {
     );
 
   return (
-    <div className="app-shell min-vh-100 d-flex flex-column flex-md-row">
-      <aside className="sidebar d-flex flex-column p-3 p-lg-4">
-        <Link aria-label="HelpFlow home" className="d-flex align-items-center gap-2 mb-4" href="/">
+    <div className="app-shell min-h-screen flex flex-col md:flex-row">
+      <aside className="sidebar flex flex-col p-3 lg:p-4">
+        <Link aria-label="HelpFlow home" className="flex items-center gap-2 mb-4" href="/">
           <span aria-hidden="true" className="brand-mark">
             H
           </span>
@@ -190,70 +190,70 @@ export function WorkspacePage() {
         <nav aria-label="Main navigation" className="sidebar-nav">
           <Link
             aria-current="page"
-            className="sidebar-link active d-block px-3 py-2"
+            className="sidebar-link active block px-3 py-2"
             href="/workspace"
           >
             Organizations
           </Link>
-          <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/security">
+          <Link className="sidebar-link block px-3 py-2 mt-1" href="/security">
             Account security
           </Link>
-          <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/customers">
+          <Link className="sidebar-link block px-3 py-2 mt-1" href="/customers">
             Customers
           </Link>
-          <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/inbox">
+          <Link className="sidebar-link block px-3 py-2 mt-1" href="/inbox">
             Shared inbox
           </Link>
           {active && ['OWNER', 'ADMIN', 'SUPERVISOR', 'VIEWER'].includes(active.role) && (
-            <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/analytics">
+            <Link className="sidebar-link block px-3 py-2 mt-1" href="/analytics">
               Analytics
             </Link>
           )}
           {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/billing">
+            <Link className="sidebar-link block px-3 py-2 mt-1" href="/billing">
               Billing and usage
             </Link>
           )}
           {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/channels">
+            <Link className="sidebar-link block px-3 py-2 mt-1" href="/channels">
               Channel connections
             </Link>
           )}
           {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/api-keys">
+            <Link className="sidebar-link block px-3 py-2 mt-1" href="/api-keys">
               API keys
             </Link>
           )}
           {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/webhooks">
+            <Link className="sidebar-link block px-3 py-2 mt-1" href="/webhooks">
               Webhooks
             </Link>
           )}
           {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/audit">
+            <Link className="sidebar-link block px-3 py-2 mt-1" href="/audit">
               Audit events
             </Link>
           )}
           {active?.role === 'OWNER' && (
-            <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/custom-roles">
+            <Link className="sidebar-link block px-3 py-2 mt-1" href="/custom-roles">
               Custom roles
             </Link>
           )}
           {active?.role === 'OWNER' && (
-            <Link className="sidebar-link d-block px-3 py-2 mt-1" href="/organization-settings">
+            <Link className="sidebar-link block px-3 py-2 mt-1" href="/organization-settings">
               Branding and domains
             </Link>
           )}
         </nav>
-        <div className="mt-auto pt-4 small text-secondary">Signed in as {user.name}</div>
+        <div className="mt-auto pt-4 text-sm text-secondary">Signed in as {user.name}</div>
       </aside>
-      <main className="main-content flex-grow-1 p-3 p-lg-4">
-        <header className="topbar d-flex flex-wrap align-items-center justify-content-between gap-3 rounded-4 px-3 px-lg-4">
-          <h1 className="h5 mb-0">Organization workspace</h1>
-          <div className="d-flex align-items-center gap-3">
-            <span className="small text-secondary">{user.email}</span>
+      <main className="main-content grow p-3 lg:p-4">
+        <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4">
+          <h1 className="text-lg font-semibold tracking-tight mb-0">Organization workspace</h1>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-secondary">{user.email}</span>
             <button
-              className="btn btn-outline-secondary btn-sm"
+              className="hf-button-outline-secondary hf-button-sm"
               disabled={busy}
               onClick={() =>
                 void action(
@@ -269,29 +269,29 @@ export function WorkspacePage() {
           </div>
         </header>
         {error && (
-          <div className="alert alert-danger mt-3" role="alert">
+          <div className="hf-alert-danger mt-3" role="alert">
             {error}
           </div>
         )}
         {notice && (
-          <div className="alert alert-success mt-3" role="status">
+          <div className="hf-alert-success mt-3" role="status">
             {notice}
           </div>
         )}
         {!user.emailVerified && (
-          <div className="alert alert-warning mt-3" role="status">
+          <div className="hf-alert-warning mt-3" role="status">
             Verify your email before creating or joining an organization. Check the local
             development email sink.
           </div>
         )}
-        <section className="mx-auto mt-4 vstack gap-4" style={{ maxWidth: 1120 }}>
+        <section className="mx-auto mt-4 flex flex-col gap-3 gap-4" style={{ maxWidth: 1120 }}>
           <ApiConnectionPanel />
-          <section aria-labelledby="profile-heading" className="panel p-3 p-lg-4">
-            <h2 className="h4" id="profile-heading">
+          <section aria-labelledby="profile-heading" className="panel p-3 lg:p-4">
+            <h2 className="text-xl font-semibold tracking-tight" id="profile-heading">
               Account profile
             </h2>
             <form
-              className="row g-3 align-items-end"
+              className="grid grid-cols-12 gap-3 items-end"
               onSubmit={(event) =>
                 void action(
                   event,
@@ -304,34 +304,34 @@ export function WorkspacePage() {
                 )
               }
             >
-              <label className="col-md-6 form-label">
+              <label className="md:col-span-6 hf-label">
                 Display name
                 <input
-                  className="form-control mt-1"
+                  className="hf-input mt-1"
                   maxLength={120}
                   onChange={(event) => setUser({ ...user, name: event.target.value })}
                   required
                   value={user.name}
                 />
               </label>
-              <div className="col-md-6">
-                <button className="btn primary-button" disabled={busy} type="submit">
+              <div className="md:col-span-6">
+                <button className="hf-button primary-button" disabled={busy} type="submit">
                   Save profile
                 </button>
               </div>
             </form>
           </section>
-          <section aria-labelledby="sessions-heading" className="panel p-3 p-lg-4">
-            <h2 className="h4" id="sessions-heading">
+          <section aria-labelledby="sessions-heading" className="panel p-3 lg:p-4">
+            <h2 className="text-xl font-semibold tracking-tight" id="sessions-heading">
               Active sessions
             </h2>
             {sessions.length === 0 ? (
               <p className="text-secondary">Loading active sessions…</p>
             ) : (
-              <ul className="list-group">
+              <ul className="hf-list">
                 {sessions.map((session) => (
                   <li
-                    className="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2"
+                    className="hf-list-item flex flex-wrap items-center justify-between gap-2"
                     key={session.id}
                   >
                     <span>
@@ -341,7 +341,7 @@ export function WorkspacePage() {
                     </span>
                     {!session.current && (
                       <button
-                        className="btn btn-outline-danger btn-sm"
+                        className="hf-button-outline-danger hf-button-sm"
                         disabled={busy}
                         onClick={() =>
                           void action(
@@ -363,20 +363,20 @@ export function WorkspacePage() {
               </ul>
             )}
           </section>
-          <section aria-labelledby="org-heading" className="panel p-3 p-lg-4">
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <section aria-labelledby="org-heading" className="panel p-3 lg:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="eyebrow mb-2">Your memberships</p>
-                <h2 className="h4 mb-0" id="org-heading">
+                <h2 className="text-xl font-semibold tracking-tight mb-0" id="org-heading">
                   Organizations
                 </h2>
               </div>
               {organizations.length > 0 && (
-                <label className="form-label mb-0">
+                <label className="hf-label mb-0">
                   Active organization
                   <select
                     aria-label="Active organization"
-                    className="form-select mt-1"
+                    className="hf-select mt-1"
                     onChange={(event) => setActiveId(event.target.value)}
                     value={activeId}
                   >
@@ -391,7 +391,7 @@ export function WorkspacePage() {
               )}
             </div>
             {active?.deletedAt && active.role === 'OWNER' && (
-              <div className="alert alert-warning mt-3" role="status">
+              <div className="hf-alert-warning mt-3" role="status">
                 This organization is soft-deleted and its records are retained.{' '}
                 <Link
                   href={`/organization-deletion?organizationId=${encodeURIComponent(active.id)}`}
@@ -406,7 +406,7 @@ export function WorkspacePage() {
               </p>
             )}
             <form
-              className="row g-2 mt-2"
+              className="grid grid-cols-12 gap-2 mt-2"
               onSubmit={(event) =>
                 void action(
                   event,
@@ -421,10 +421,10 @@ export function WorkspacePage() {
                 )
               }
             >
-              <label className="col-md-8 form-label">
+              <label className="md:col-span-8 hf-label">
                 Create an organization
                 <input
-                  className="form-control mt-1"
+                  className="hf-input mt-1"
                   maxLength={120}
                   minLength={2}
                   onChange={(event) => setOrganizationName(event.target.value)}
@@ -432,8 +432,11 @@ export function WorkspacePage() {
                   value={organizationName}
                 />
               </label>
-              <div className="col-md-4 d-flex align-items-end">
-                <button className="btn primary-button mb-3" disabled={busy || !user.emailVerified}>
+              <div className="md:col-span-4 flex items-end">
+                <button
+                  className="hf-button primary-button mb-3"
+                  disabled={busy || !user.emailVerified}
+                >
                   Create workspace
                 </button>
               </div>
@@ -477,14 +480,14 @@ function OrganizationDetail(props: {
   const canAdmin = active.role === 'OWNER' || active.role === 'ADMIN';
   const canOwner = active.role === 'OWNER';
   return (
-    <div className="mt-4 border-top pt-4">
-      <h3 className="h5">
-        {active.name} <span className="badge text-bg-light">{active.role}</span>
+    <div className="mt-4 border-t pt-4">
+      <h3 className="text-lg font-semibold tracking-tight">
+        {active.name} <span className="hf-badge bg-slate-100 text-slate-700">{active.role}</span>
       </h3>
-      <p className="small text-secondary">Organization ID: {active.id}</p>
+      <p className="text-sm text-secondary">Organization ID: {active.id}</p>
       {canAdmin && (
         <form
-          className="row g-2"
+          className="grid grid-cols-12 gap-2"
           onSubmit={(event) => {
             const value = new FormData(event.currentTarget).get('organizationName');
             void props.onAction(
@@ -498,10 +501,10 @@ function OrganizationDetail(props: {
             );
           }}
         >
-          <label className="col-md-6 form-label">
+          <label className="md:col-span-6 hf-label">
             Organization name
             <input
-              className="form-control mt-1"
+              className="hf-input mt-1"
               defaultValue={active.name}
               key={active.id}
               maxLength={120}
@@ -510,14 +513,14 @@ function OrganizationDetail(props: {
               required
             />
           </label>
-          <div className="col-md-3 d-flex align-items-end">
-            <button className="btn btn-outline-primary mb-3" disabled={busy} type="submit">
+          <div className="md:col-span-3 flex items-end">
+            <button className="hf-button-outline-primary mb-3" disabled={busy} type="submit">
               Save organization
             </button>
           </div>
         </form>
       )}
-      <h4 className="h6 mt-4">Members</h4>
+      <h4 className="text-base font-semibold tracking-tight mt-4">Members</h4>
       {props.members.length === 0 ? (
         <p className="text-secondary">
           {active.role === 'AGENT'
@@ -525,9 +528,9 @@ function OrganizationDetail(props: {
             : 'No organization members are available.'}
         </p>
       ) : (
-        <div className="table-responsive">
-          <table className="table align-middle">
-            <caption className="visually-hidden">Organization members and roles</caption>
+        <div className="hf-table-responsive">
+          <table className="hf-table align-middle">
+            <caption className="sr-only">Organization members and roles</caption>
             <thead>
               <tr>
                 <th scope="col">Member</th>
@@ -540,17 +543,17 @@ function OrganizationDetail(props: {
                 <tr key={member.id}>
                   <td>
                     {member.user.name}
-                    <span className="d-block small text-secondary">{member.user.email}</span>
+                    <span className="block text-sm text-secondary">{member.user.email}</span>
                   </td>
                   <td>{member.role}</td>
                   {canAdmin && (
-                    <td className="d-flex flex-wrap gap-2">
+                    <td className="flex flex-wrap gap-2">
                       {member.role !== 'OWNER' &&
                         (canOwner || ['AGENT', 'VIEWER'].includes(member.role)) && (
                           <>
                             <select
                               aria-label={`Role for ${member.user.email}`}
-                              className="form-select form-select-sm member-role-select"
+                              className="hf-select-sm member-role-select"
                               defaultValue={member.role}
                               id={`role-${member.id}`}
                             >
@@ -564,7 +567,7 @@ function OrganizationDetail(props: {
                               ))}
                             </select>
                             <button
-                              className="btn btn-outline-primary btn-sm"
+                              className="hf-button-outline-primary hf-button-sm"
                               disabled={busy}
                               onClick={() => {
                                 const input = document.getElementById(
@@ -589,7 +592,7 @@ function OrganizationDetail(props: {
                               Save role
                             </button>
                             <button
-                              className="btn btn-outline-danger btn-sm"
+                              className="hf-button-outline-danger hf-button-sm"
                               disabled={busy}
                               onClick={() =>
                                 void props.onAction(
@@ -618,14 +621,14 @@ function OrganizationDetail(props: {
       )}
       {canAdmin && (
         <>
-          <h4 className="h6 mt-4">Invitations</h4>
+          <h4 className="text-base font-semibold tracking-tight mt-4">Invitations</h4>
           {props.invitations.length === 0 ? (
             <p className="text-secondary">No active invitations.</p>
           ) : (
-            <ul className="list-group">
+            <ul className="hf-list">
               {props.invitations.map((invitation) => (
                 <li
-                  className="list-group-item d-flex flex-wrap justify-content-between gap-2"
+                  className="hf-list-item flex flex-wrap justify-between gap-2"
                   key={invitation.id}
                 >
                   <span>
@@ -633,7 +636,7 @@ function OrganizationDetail(props: {
                     {new Date(invitation.expiresAt).toLocaleDateString()}
                   </span>
                   <button
-                    className="btn btn-outline-danger btn-sm"
+                    className="hf-button-outline-danger hf-button-sm"
                     disabled={busy}
                     onClick={() =>
                       void props.onAction(
@@ -655,7 +658,7 @@ function OrganizationDetail(props: {
             </ul>
           )}
           <form
-            className="row g-2 mt-3"
+            className="grid grid-cols-12 gap-2 mt-3"
             onSubmit={(event) =>
               void props.onAction(
                 event,
@@ -668,20 +671,20 @@ function OrganizationDetail(props: {
               )
             }
           >
-            <label className="col-md-6 form-label">
+            <label className="md:col-span-6 hf-label">
               Invite email
               <input
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 onChange={(event) => props.setInviteEmail(event.target.value)}
                 required
                 type="email"
                 value={props.inviteEmail}
               />
             </label>
-            <label className="col-md-3 form-label">
+            <label className="md:col-span-3 hf-label">
               Role
               <select
-                className="form-select mt-1"
+                className="hf-select mt-1"
                 onChange={(event) => props.setInviteRole(event.target.value as Role)}
                 value={props.inviteRole}
               >
@@ -694,8 +697,8 @@ function OrganizationDetail(props: {
                 )}
               </select>
             </label>
-            <div className="col-md-3 d-flex align-items-end">
-              <button className="btn primary-button mb-3" disabled={busy} type="submit">
+            <div className="md:col-span-3 flex items-end">
+              <button className="hf-button primary-button mb-3" disabled={busy} type="submit">
                 Send invitation
               </button>
             </div>
@@ -704,8 +707,8 @@ function OrganizationDetail(props: {
       )}
       {canOwner && (
         <div className="mt-4">
-          <h4 className="h6">Transfer ownership</h4>
-          <p className="small text-secondary">
+          <h4 className="text-base font-semibold tracking-tight">Transfer ownership</h4>
+          <p className="text-sm text-secondary">
             The current owner becomes an Admin. Transfer is immediate and cannot be undone by this
             form.
           </p>
@@ -713,7 +716,7 @@ function OrganizationDetail(props: {
             .filter((member) => member.role !== 'OWNER' && member.role !== 'CUSTOMER')
             .map((member) => (
               <button
-                className="btn btn-outline-warning btn-sm me-2 mb-2"
+                className="hf-button-outline-warning hf-button-sm me-2 mb-2"
                 disabled={busy}
                 key={member.id}
                 onClick={() => {
@@ -737,7 +740,7 @@ function OrganizationDetail(props: {
       )}
       {!canOwner && (
         <button
-          className="btn btn-outline-danger btn-sm mt-4"
+          className="hf-button-outline-danger hf-button-sm mt-4"
           disabled={busy}
           onClick={() => {
             if (window.confirm(`Leave ${active.name}?`))

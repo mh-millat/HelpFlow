@@ -142,19 +142,19 @@ export default function ApiKeysPage() {
   }
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
+      <nav className="flex gap-3 mb-4">
         <Link href="/workspace">Workspace</Link>
       </nav>
-      <h1 className="h2">Scoped API keys</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Scoped API keys</h1>
       <p className="text-secondary">
         Keys inherit only the creator’s current organization permissions. Secrets are returned once,
         stored as digests, and expire.
       </p>
       {organizations.length > 1 && (
-        <label className="form-label">
+        <label className="hf-label">
           Organization
           <select
-            className="form-select"
+            className="hf-select"
             value={organizationId}
             onChange={(event) => setOrganizationId(event.target.value)}
           >
@@ -167,52 +167,52 @@ export default function ApiKeysPage() {
         </label>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-success" role="status">
+        <div className="hf-alert hf-alert-success" role="status">
           {notice}
         </div>
       )}
       {secret && (
-        <div className="alert alert-warning">
-          <label className="form-label" htmlFor="new-api-key">
+        <div className="hf-alert hf-alert-warning">
+          <label className="hf-label" htmlFor="new-api-key">
             Copy this secret now
           </label>
-          <input id="new-api-key" className="form-control font-monospace" readOnly value={secret} />
+          <input id="new-api-key" className="hf-input font-mono" readOnly value={secret} />
         </div>
       )}
       {organizations.length > 0 && (
-        <form className="card p-3 mb-4" onSubmit={(event) => void create(event)}>
-          <h2 className="h5">Create key</h2>
-          <label className="form-label">
+        <form className="hf-card p-3 mb-4" onSubmit={(event) => void create(event)}>
+          <h2 className="text-lg font-semibold tracking-tight">Create key</h2>
+          <label className="hf-label">
             Name
             <input
-              className="form-control"
+              className="hf-input"
               value={name}
               onChange={(event) => setName(event.target.value)}
               required
               maxLength={120}
             />
           </label>
-          <label className="form-label">
+          <label className="hf-label">
             Expires
             <input
               type="date"
-              className="form-control"
+              className="hf-input"
               value={expiresAt}
               onChange={(event) => setExpiresAt(event.target.value)}
               required
             />
           </label>
           <fieldset>
-            <legend className="fs-6">Scopes</legend>
+            <legend className="text-base">Scopes</legend>
             {scopes.map((scope) => (
-              <label className="form-check" key={scope}>
+              <label className="hf-check" key={scope}>
                 <input
-                  className="form-check-input"
+                  className="hf-check-input"
                   type="checkbox"
                   checked={selected.includes(scope)}
                   onChange={(event) =>
@@ -223,49 +223,49 @@ export default function ApiKeysPage() {
                     )
                   }
                 />
-                <span className="form-check-label">{scope}</span>
+                <span className="hf-check-label">{scope}</span>
               </label>
             ))}
           </fieldset>
           <button
             disabled={busy || !name || !selected.length}
-            className="btn btn-primary align-self-start"
+            className="hf-button hf-button-primary self-start"
           >
             Create key
           </button>
         </form>
       )}
       <section>
-        <h2 className="h5">Keys</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Keys</h2>
         {busy && <p role="status">Loading…</p>}
         {!busy && !keys.length && <p>No API keys.</p>}
         {keys.map((key) => (
-          <article className="card p-3 mb-2" key={key.id}>
-            <div className="d-flex justify-content-between gap-3">
+          <article className="hf-card p-3 mb-2" key={key.id}>
+            <div className="flex justify-between gap-3">
               <div>
                 <strong>{key.name}</strong>
-                <p className="small mb-1 font-monospace">{key.prefix}…</p>
-                <p className="small mb-1">Scopes: {key.scopes.join(', ')}</p>
-                <p className="small mb-0">
+                <p className="text-sm mb-1 font-mono">{key.prefix}…</p>
+                <p className="text-sm mb-1">Scopes: {key.scopes.join(', ')}</p>
+                <p className="text-sm mb-0">
                   Expires: {new Date(key.expiresAt).toLocaleDateString()} · Last used:{' '}
                   {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString() : 'Never'} ·{' '}
                   {key.revokedAt ? 'Revoked' : 'Active'}
                 </p>
                 {key.rotatedFromId && (
-                  <p className="small mb-0">Rotated from key {key.rotatedFromId}</p>
+                  <p className="text-sm mb-0">Rotated from key {key.rotatedFromId}</p>
                 )}
               </div>
               {!key.revokedAt && (
-                <div className="d-flex gap-2 align-self-start">
+                <div className="flex gap-2 self-start">
                   <button
-                    className="btn btn-outline-primary btn-sm"
+                    className="hf-button hf-button-outline-primary hf-button-sm"
                     disabled={busy || !expiresAt}
                     onClick={() => void rotate(key.id)}
                   >
                     Rotate
                   </button>
                   <button
-                    className="btn btn-outline-danger btn-sm"
+                    className="hf-button hf-button-outline-danger hf-button-sm"
                     disabled={busy}
                     onClick={() => void revoke(key.id)}
                   >

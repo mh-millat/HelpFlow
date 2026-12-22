@@ -49,7 +49,7 @@ export function SafeMarkdown({ content }: { content: string }) {
     }
     if (line.startsWith('> ')) {
       blocks.push(
-        <blockquote className="border-start border-3 ps-3 text-secondary" key={`q${index}`}>
+        <blockquote className="border-s border-3 ps-3 text-secondary" key={`q${index}`}>
           {inline(line.slice(2))}
         </blockquote>,
       );

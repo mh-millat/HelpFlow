@@ -140,19 +140,19 @@ export default function WebhooksPage() {
 
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
+      <nav className="flex gap-3 mb-4">
         <Link href="/workspace">Workspace</Link>
       </nav>
-      <h1 className="h2">Signed webhooks</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Signed webhooks</h1>
       <p className="text-secondary">
         Deliveries are tenant-scoped and retried up to five times. Secrets are encrypted at rest;
         configure a server-side 32-byte hex `WEBHOOK_ENCRYPTION_KEY` before creating subscriptions.
       </p>
       {organizations.length > 1 && (
-        <label className="form-label">
+        <label className="hf-label">
           Organization
           <select
-            className="form-select"
+            className="hf-select"
             value={organizationId}
             onChange={(event) => setOrganizationId(event.target.value)}
           >
@@ -165,45 +165,45 @@ export default function WebhooksPage() {
         </label>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-success" role="status">
+        <div className="hf-alert hf-alert-success" role="status">
           {notice}
         </div>
       )}
       {signingSecret && (
-        <div className="alert alert-warning">
-          <label className="form-label" htmlFor="webhook-secret">
+        <div className="hf-alert hf-alert-warning">
+          <label className="hf-label" htmlFor="webhook-secret">
             Copy signing secret now
           </label>
           <input
             id="webhook-secret"
-            className="form-control font-monospace"
+            className="hf-input font-mono"
             readOnly
             value={signingSecret}
           />
         </div>
       )}
       {organizations.length > 0 && (
-        <form className="card p-3 mb-4" onSubmit={(event) => void create(event)}>
-          <h2 className="h5">Subscribe endpoint</h2>
-          <label className="form-label">
+        <form className="hf-card p-3 mb-4" onSubmit={(event) => void create(event)}>
+          <h2 className="text-lg font-semibold tracking-tight">Subscribe endpoint</h2>
+          <label className="hf-label">
             Name
             <input
-              className="form-control"
+              className="hf-input"
               value={name}
               onChange={(event) => setName(event.target.value)}
               required
               maxLength={120}
             />
           </label>
-          <label className="form-label">
+          <label className="hf-label">
             HTTPS endpoint
             <input
-              className="form-control"
+              className="hf-input"
               type="url"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
@@ -212,11 +212,11 @@ export default function WebhooksPage() {
             />
           </label>
           <fieldset>
-            <legend className="fs-6">Events</legend>
+            <legend className="text-base">Events</legend>
             {supportedEvents.map((item) => (
-              <label className="form-check" key={item}>
+              <label className="hf-check" key={item}>
                 <input
-                  className="form-check-input"
+                  className="hf-check-input"
                   type="checkbox"
                   checked={events.includes(item)}
                   onChange={(event) =>
@@ -227,41 +227,44 @@ export default function WebhooksPage() {
                     )
                   }
                 />
-                <span className="form-check-label">{item}</span>
+                <span className="hf-check-label">{item}</span>
               </label>
             ))}
           </fieldset>
-          <button className="btn btn-primary align-self-start" disabled={busy || !events.length}>
+          <button
+            className="hf-button hf-button-primary self-start"
+            disabled={busy || !events.length}
+          >
             Create subscription
           </button>
         </form>
       )}
       <section>
-        <h2 className="h5">Subscriptions</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Subscriptions</h2>
         {!busy && organizations.length > 0 && !hooks.length && (
           <p>No webhook subscriptions configured.</p>
         )}
         {hooks.map((hook) => (
-          <article className="card p-3 mb-3" key={hook.id}>
-            <div className="d-flex flex-wrap justify-content-between gap-3">
+          <article className="hf-card p-3 mb-3" key={hook.id}>
+            <div className="flex flex-wrap justify-between gap-3">
               <div>
-                <h3 className="h6">{hook.name}</h3>
-                <p className="small text-break">{hook.endpointUrl}</p>
-                <p className="small">
+                <h3 className="text-base font-semibold tracking-tight">{hook.name}</h3>
+                <p className="text-sm break-words">{hook.endpointUrl}</p>
+                <p className="text-sm">
                   Events: {hook.events.join(', ')} · {hook.active ? 'Active' : 'Disabled'}
                 </p>
               </div>
               {hook.active && (
-                <div className="d-flex gap-2 align-self-start">
+                <div className="flex gap-2 self-start">
                   <button
-                    className="btn btn-outline-primary btn-sm"
+                    className="hf-button hf-button-outline-primary hf-button-sm"
                     disabled={busy}
                     onClick={() => void showDeliveries(hook.id)}
                   >
                     Delivery history
                   </button>
                   <button
-                    className="btn btn-outline-danger btn-sm"
+                    className="hf-button hf-button-outline-danger hf-button-sm"
                     disabled={busy}
                     onClick={() => void disable(hook.id)}
                   >
@@ -271,13 +274,13 @@ export default function WebhooksPage() {
               )}
             </div>
             {deliveries[hook.id]?.map((delivery) => (
-              <div className="border-top pt-2 mt-2" key={delivery.id}>
-                <p className="small mb-1">
+              <div className="border-t pt-2 mt-2" key={delivery.id}>
+                <p className="text-sm mb-1">
                   {delivery.eventName} · {delivery.status} · attempts {delivery.attempt}/5 ·
                   response {delivery.responseCode ?? 'none'} {delivery.failureCode ?? ''}
                 </p>
                 {delivery.attempts.map((attempt) => (
-                  <small className="d-block text-secondary" key={attempt.attempt}>
+                  <small className="block text-secondary" key={attempt.attempt}>
                     Attempt {attempt.attempt}:{' '}
                     {attempt.responseCode ?? attempt.failureCode ?? 'interrupted'}
                   </small>

@@ -17,6 +17,7 @@ import { ChannelsModule } from './channels/channels.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { GovernanceModule } from './governance/governance.module';
+import { WidgetModule } from './widget/widget.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { GovernanceModule } from './governance/governance.module';
     ApiKeysModule,
     WebhooksModule,
     GovernanceModule,
+    WidgetModule,
   ],
 })
 export class AppModule {}

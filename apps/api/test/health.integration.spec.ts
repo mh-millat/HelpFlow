@@ -9,20 +9,26 @@ describe('HelpFlow API health integration', () => {
     process.env.NODE_ENV = 'test';
     process.env.WEB_ORIGIN = 'http://localhost:3000';
     process.env.DATABASE_URL =
-      'postgresql://helpflow:dev_only@127.0.0.1:5432/helpflow?schema=public';
+      'postgresql://helpflow:helpflow_dev_only@127.0.0.1:15432/helpflow?schema=public';
     process.env.REDIS_URL = 'redis://127.0.0.1:6379';
 
-    const [{ NestFactory }, { AppModule }, { configureApplication }, { parseApiEnvironment }] =
-      await Promise.all([
-        import('@nestjs/core'),
-        import('../src/app.module'),
-        import('../src/configure-application'),
-        import('../src/config/environment'),
-      ]);
+    const [
+      { NestFactory },
+      { AppModule },
+      { configureApplication },
+      { parseApiEnvironment },
+      { PrismaService },
+    ] = await Promise.all([
+      import('@nestjs/core'),
+      import('../src/app.module'),
+      import('../src/configure-application'),
+      import('../src/config/environment'),
+      import('../src/database/prisma.service'),
+    ]);
 
     const environment = parseApiEnvironment(process.env);
     app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
-    configureApplication(app, environment);
+    configureApplication(app, environment, app.get(PrismaService));
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
     if (!address || typeof address === 'string')

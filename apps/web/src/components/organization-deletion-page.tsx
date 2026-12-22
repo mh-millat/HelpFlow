@@ -144,34 +144,31 @@ export function OrganizationDeletionPage() {
   const scheduled = status?.request?.status === 'SCHEDULED';
 
   return (
-    <div className="app-shell min-vh-100 d-flex flex-column flex-md-row">
-      <aside className="sidebar d-flex flex-column p-3 p-lg-4">
+    <div className="app-shell min-h-screen flex flex-col md:flex-row">
+      <aside className="sidebar flex flex-col p-3 lg:p-4">
         <Link className="brand-name mb-4" href="/workspace">
           HelpFlow
         </Link>
         <nav aria-label="Main navigation" className="sidebar-nav">
-          <Link className="sidebar-link d-block px-3 py-2" href="/workspace">
+          <Link className="sidebar-link block px-3 py-2" href="/workspace">
             Organizations
           </Link>
-          <Link
-            className="sidebar-link active d-block px-3 py-2 mt-1"
-            href="/organization-deletion"
-          >
+          <Link className="sidebar-link active block px-3 py-2 mt-1" href="/organization-deletion">
             Organization deletion
           </Link>
         </nav>
       </aside>
-      <main className="main-content flex-grow-1 p-3 p-lg-4">
-        <div className="container-fluid px-0" style={{ maxWidth: 880 }}>
-          <header className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <main className="main-content grow p-3 lg:p-4">
+        <div className="w-full px-3 px-0" style={{ maxWidth: 880 }}>
+          <header className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <p className="eyebrow mb-1">Owner controls</p>
               <h1 className="page-title mb-0">Organization deletion and recovery</h1>
             </div>
-            <label className="form-label mb-0">
+            <label className="hf-label mb-0">
               Organization
               <select
-                className="form-select"
+                className="hf-select"
                 value={organizationId}
                 onChange={(event) => setOrganizationId(event.target.value)}
               >
@@ -185,27 +182,27 @@ export function OrganizationDeletionPage() {
             </label>
           </header>
           {error && (
-            <div className="alert alert-danger" role="alert">
+            <div className="hf-alert-danger" role="alert">
               {error}
             </div>
           )}
           {notice && (
-            <div className="alert alert-success" role="status">
+            <div className="hf-alert-success" role="status">
               {notice}
             </div>
           )}
           {!organizations.length && (
-            <div className="card p-4">
+            <div className="hf-card p-4">
               Only organization Owners can manage deletion and recovery.
             </div>
           )}
           {current && status && (
             <>
               <section
-                className="card border-0 shadow-sm p-4 mb-4"
+                className="hf-card border-0 shadow-sm p-4 mb-4"
                 aria-labelledby="status-heading"
               >
-                <h2 className="h5" id="status-heading">
+                <h2 className="text-lg font-semibold tracking-tight" id="status-heading">
                   Current state
                 </h2>
                 <p className="mb-1">
@@ -218,14 +215,14 @@ export function OrganizationDeletionPage() {
                         : 'Organization is active.'}
                 </p>
                 {status.request?.lastErrorCode && (
-                  <p className="text-danger small">
+                  <p className="text-red-700 text-sm">
                     Worker status: {status.request.lastErrorCode} (attempt{' '}
                     {status.request.attemptCount}).
                   </p>
                 )}
                 {scheduled && (
                   <button
-                    className="btn btn-outline-danger"
+                    className="hf-button-outline-danger"
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
@@ -244,10 +241,10 @@ export function OrganizationDeletionPage() {
               {!deleted && (
                 <>
                   <section
-                    className="card border-0 shadow-sm p-4 mb-4"
+                    className="hf-card border-0 shadow-sm p-4 mb-4"
                     aria-labelledby="policy-heading"
                   >
-                    <h2 className="h5" id="policy-heading">
+                    <h2 className="text-lg font-semibold tracking-tight" id="policy-heading">
                       Recovery grace period
                     </h2>
                     <p className="text-secondary">
@@ -256,13 +253,13 @@ export function OrganizationDeletionPage() {
                       not claimed.
                     </p>
                     <form
-                      className="d-flex flex-wrap align-items-end gap-3"
+                      className="flex flex-wrap items-end gap-3"
                       onSubmit={(event) => void savePolicy(event)}
                     >
-                      <label className="form-label">
+                      <label className="hf-label">
                         Grace period in days
                         <input
-                          className="form-control"
+                          className="hf-input"
                           type="number"
                           min="1"
                           max="3650"
@@ -270,17 +267,17 @@ export function OrganizationDeletionPage() {
                           onChange={(event) => setGracePeriodDays(event.target.value)}
                         />
                       </label>
-                      <button className="btn btn-primary" disabled={busy} type="submit">
+                      <button className="hf-button-primary" disabled={busy} type="submit">
                         Save policy
                       </button>
                     </form>
                   </section>
                   {!scheduled && (
                     <section
-                      className="card border-0 shadow-sm p-4"
+                      className="hf-card border-0 shadow-sm p-4"
                       aria-labelledby="delete-heading"
                     >
-                      <h2 className="h5" id="delete-heading">
+                      <h2 className="text-lg font-semibold tracking-tight" id="delete-heading">
                         Export and schedule deletion
                       </h2>
                       <p className="text-secondary">
@@ -289,19 +286,19 @@ export function OrganizationDeletionPage() {
                         channel credentials and email bodies containing authentication links are
                         excluded.
                       </p>
-                      <label className="form-label">
+                      <label className="hf-label">
                         Account password
                         <input
-                          className="form-control"
+                          className="hf-input"
                           type="password"
                           autoComplete="current-password"
                           value={password}
                           onChange={(event) => setPassword(event.target.value)}
                         />
                       </label>
-                      <div className="d-flex flex-wrap gap-2 mb-3">
+                      <div className="flex flex-wrap gap-2 mb-3">
                         <button
-                          className="btn btn-outline-primary"
+                          className="hf-button-outline-primary"
                           disabled={busy || password.length < 12}
                           onClick={() => void createExport()}
                           type="button"
@@ -309,26 +306,26 @@ export function OrganizationDeletionPage() {
                           Generate and download export
                         </button>
                         {exportId && (
-                          <span className="align-self-center small text-success">
+                          <span className="self-center text-sm text-emerald-700">
                             Current export ready for this session.
                           </span>
                         )}
                       </div>
                       <form
-                        className="vstack gap-3"
+                        className="flex flex-col gap-3 gap-3"
                         onSubmit={(event) => void scheduleDeletion(event)}
                       >
-                        <label className="form-label">
+                        <label className="hf-label">
                           Type the exact organization name: <strong>{current.name}</strong>
                           <input
-                            className="form-control"
+                            className="hf-input"
                             value={confirmation}
                             onChange={(event) => setConfirmation(event.target.value)}
                             required
                           />
                         </label>
                         <button
-                          className="btn btn-danger align-self-start"
+                          className="hf-button-danger self-start"
                           disabled={busy || !exportId || !gracePeriodDays || !password}
                           type="submit"
                         >
@@ -340,18 +337,21 @@ export function OrganizationDeletionPage() {
                 </>
               )}
               {deleted && (
-                <section className="card border-0 shadow-sm p-4" aria-labelledby="restore-heading">
-                  <h2 className="h5" id="restore-heading">
+                <section
+                  className="hf-card border-0 shadow-sm p-4"
+                  aria-labelledby="restore-heading"
+                >
+                  <h2 className="text-lg font-semibold tracking-tight" id="restore-heading">
                     Restore organization
                   </h2>
                   <p className="text-secondary">
                     Restoration reactivates the retained organization records. It does not restore
                     external provider data or backups.
                   </p>
-                  <label className="form-label">
+                  <label className="hf-label">
                     Account password
                     <input
-                      className="form-control"
+                      className="hf-input"
                       type="password"
                       autoComplete="current-password"
                       value={password}
@@ -359,7 +359,7 @@ export function OrganizationDeletionPage() {
                     />
                   </label>
                   <form
-                    className="vstack gap-3"
+                    className="flex flex-col gap-3 gap-3"
                     onSubmit={(event) => {
                       event.preventDefault();
                       void run(async () => {
@@ -371,17 +371,17 @@ export function OrganizationDeletionPage() {
                       }, 'Organization restored.');
                     }}
                   >
-                    <label className="form-label">
+                    <label className="hf-label">
                       Type the exact organization name: <strong>{current.name}</strong>
                       <input
-                        className="form-control"
+                        className="hf-input"
                         value={confirmation}
                         onChange={(event) => setConfirmation(event.target.value)}
                         required
                       />
                     </label>
                     <button
-                      className="btn btn-primary align-self-start"
+                      className="hf-button-primary self-start"
                       disabled={busy || !password}
                       type="submit"
                     >

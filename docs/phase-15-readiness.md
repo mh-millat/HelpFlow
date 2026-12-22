@@ -40,4 +40,11 @@ This review records code-level controls visible in the current checkout. It is n
 
 ## Demo walkthrough
 
-The repeatable local portfolio script is in [demo-walkthrough.md](demo-walkthrough.md). It uses fictional data and the ignored local email sink. The routes were checked against the app router; database-backed browser execution remains unverified because PostgreSQL and browser tooling are unavailable.
+The repeatable local portfolio script is in [demo-walkthrough.md](demo-walkthrough.md). It uses fictional data and the ignored local email sink. The routes were checked against the app router.
+
+## Local verification refresh (2026-12-22)
+
+- **API & integration tests:** `HF_RUN_DATABASE_INTEGRATION=1` API suite passed (37 files, 194 tests) against live PostgreSQL (`127.0.0.1:15432`), Redis (`127.0.0.1:6379`), SeaweedFS (`127.0.0.1:8333`), and ClamAV (`127.0.0.1:3310`), including `widget.integration.spec.ts` (HTTP + Socket.IO widget delivery) and `ticket-attachments.integration.spec.ts` (clean PDF upload/download + EICAR rejection).
+- **Web & responsive browser verification:** `npm run build --workspace @helpflow/web` passed (28/28 routes). Headless Chrome CDP verification across 21 routes at Mobile (`375x812`), Tablet (`768x1024`), and Desktop (`1440x900`) passed all 63 checks with 0 uncaught runtime errors, 0 empty renders, and 0 horizontal overflow.
+- **Local performance baseline (Q-027):** Executed `scripts/performance-baseline.mjs` against local `apps/api/dist/main.js` + PostgreSQL + Redis (10.006s, concurrency 4, 10% `/health`, 10% `/ready`, 80% `GET /api/v1/organizations/:id/members` with a temporary `VIEWER`/`members.read` key): **3,040 requests**, **0 errors**, **303.82 req/s**, overall **p50 14.50 ms**, **p95 19.90 ms**, **p99 23.57 ms** (`/health` p50 1.37 ms / p95 2.24 ms; `/ready` p50 3.14 ms / p95 4.52 ms; members read p50 15.15 ms / p95 20.41 ms). This is a single-machine local baseline only, not a staging or production SLA/capacity claim.
+- **Dependency audit:** `npm audit --audit-level=high` reported 2 high-severity advisories on `mysql2 <=3.24.6` (a transitive devDependency of `prisma@7.10.1`, unused at runtime; HelpFlow uses PostgreSQL via `@prisma/adapter-pg`).

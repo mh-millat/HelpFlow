@@ -89,10 +89,10 @@ export default function Page() {
   return (
     <main className="container py-4">
       <Link href="/automation">← Automation</Link>
-      <h1 className="h2 mt-3">Execution history</h1>
+      <h1 className="text-2xl font-bold tracking-tight mt-3">Execution history</h1>
       {orgs.length > 1 && (
         <select
-          className="form-select mb-3"
+          className="hf-select mb-3"
           aria-label="Organization"
           value={orgId}
           onChange={(e) => setOrgId(e.target.value)}
@@ -105,26 +105,26 @@ export default function Page() {
         </select>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {!error && rows.length === 0 && <p>No executions recorded for this rule.</p>}
-      <div className="list-group">
+      <div className="hf-list">
         {rows.map((row) => (
-          <article className="list-group-item" key={row.id}>
-            <div className="d-flex justify-content-between">
+          <article className="hf-list-item" key={row.id}>
+            <div className="flex justify-between">
               <strong>{row.eventType}</strong>
               <span>{row.status}</span>
             </div>
-            <div className="small text-secondary">
+            <div className="text-sm text-secondary">
               {new Date(row.createdAt).toLocaleString()} · attempt {row.attempt}
               {row.completedAt ? ` · completed ${new Date(row.completedAt).toLocaleString()}` : ''}
             </div>
-            {row.failureReason && <p className="text-danger mb-0">{row.failureReason}</p>}
+            {row.failureReason && <p className="text-red-700 mb-0">{row.failureReason}</p>}
             {row.status === 'FAILED' && (role === 'OWNER' || role === 'ADMIN') && (
               <button
-                className="btn btn-sm btn-outline-primary mt-2"
+                className="hf-button-sm hf-button-outline-primary mt-2"
                 onClick={() => void retry(row.id)}
               >
                 Retry failed execution
@@ -133,18 +133,18 @@ export default function Page() {
           </article>
         ))}
       </div>
-      <h2 className="h5 mt-4">Rule versions</h2>
+      <h2 className="text-lg font-semibold tracking-tight mt-4">Rule versions</h2>
       {!versions.length ? (
         <p>No saved versions.</p>
       ) : (
-        <div className="list-group">
+        <div className="hf-list">
           {versions.map((version) => (
-            <article className="list-group-item" key={version.id}>
+            <article className="hf-list-item" key={version.id}>
               <strong>Version {version.version}</strong>
               <span className="ms-2 text-secondary">
                 {new Date(version.createdAt).toLocaleString()}
               </span>
-              <pre className="small mt-2 mb-0 text-wrap">
+              <pre className="text-sm mt-2 mb-0 text-wrap">
                 {JSON.stringify(version.snapshot, null, 2)}
               </pre>
             </article>

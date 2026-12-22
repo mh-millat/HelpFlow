@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
 import { downloadTicketAttachment, uploadTicketAttachment } from './attachment-actions';
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -103,6 +104,15 @@ export function InboxPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
+  const [liveConnection, setLiveConnection] = useState<{
+    ticketId: string;
+    status: 'connected' | 'disconnected';
+  } | null>(null);
+  const liveStatus = !selected?.id
+    ? 'disconnected'
+    : liveConnection?.ticketId === selected.id
+      ? liveConnection.status
+      : 'connecting';
   const [collisionHolder, setCollisionHolder] = useState('');
   const [coBrowsingRequests, setCoBrowsingRequests] = useState<CoBrowsingConsent[]>([]);
   const [coBrowsingForTicketId, setCoBrowsingForTicketId] = useState('');
@@ -138,6 +148,47 @@ export function InboxPage() {
   }, [active, organizationId, selected]);
 
   const selectedTicketId = selected?.id;
+  useEffect(() => {
+    if (!organizationId || !selectedTicketId) return;
+    let activeEffect = true;
+    const socket = io(api, { withCredentials: true, transports: ['websocket'] });
+    socket.on('connect', () => {
+      if (activeEffect) setLiveConnection({ ticketId: selectedTicketId, status: 'connected' });
+      socket.emit(
+        'ticket:join',
+        { organizationId, ticketId: selectedTicketId },
+        (result: { ok: boolean }) => {
+          if (!result.ok) socket.disconnect();
+        },
+      );
+    });
+    socket.on('disconnect', () => {
+      if (activeEffect) setLiveConnection({ ticketId: selectedTicketId, status: 'disconnected' });
+    });
+    socket.on('connect_error', () => {
+      if (activeEffect) setLiveConnection({ ticketId: selectedTicketId, status: 'disconnected' });
+    });
+    socket.on('ticket:reply-created', (event: { organizationId: string; ticketId: string }) => {
+      if (
+        !activeEffect ||
+        event.organizationId !== organizationId ||
+        event.ticketId !== selectedTicketId
+      )
+        return;
+      void request<{ ticket: Ticket }>(
+        `/api/v1/organizations/${organizationId}/tickets/${selectedTicketId}`,
+      )
+        .then(({ ticket }) => {
+          if (activeEffect) setSelected(ticket);
+        })
+        .catch(() => undefined);
+    });
+    return () => {
+      activeEffect = false;
+      socket.disconnect();
+    };
+  }, [organizationId, selectedTicketId]);
+
   useEffect(() => {
     if (!organizationId || !selectedTicketId || !active) return;
     let activeEffect = true;
@@ -594,13 +645,13 @@ export function InboxPage() {
   }
 
   return (
-    <div className="app-shell min-vh-100 d-flex flex-column flex-md-row">
-      <aside className="sidebar d-flex flex-column p-3 p-lg-4">
-        <Link className="d-flex align-items-center gap-2 mb-4" href="/workspace">
+    <div className="app-shell min-h-screen flex flex-col md:flex-row">
+      <aside className="sidebar flex flex-col p-3 lg:p-4">
+        <Link className="flex items-center gap-2 mb-4" href="/workspace">
           <span className="brand-mark">H</span>
           <span className="brand-name">HelpFlow</span>
         </Link>
-        <nav aria-label="Workspace" className="sidebar-nav d-grid gap-2">
+        <nav aria-label="Workspace" className="sidebar-nav grid gap-2">
           <Link className="sidebar-link p-2" href="/workspace">
             Workspace
           </Link>
@@ -627,16 +678,16 @@ export function InboxPage() {
           </span>
         </nav>
       </aside>
-      <main className="main-content flex-grow-1 p-3 p-lg-4">
-        <header className="topbar d-flex flex-wrap align-items-center justify-content-between gap-3 rounded-4 px-3 px-lg-4 py-3">
+      <main className="main-content grow p-3 lg:p-4">
+        <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4 py-3">
           <div>
             <p className="eyebrow mb-1">Support operations</p>
             <h1 className="page-title mb-0">Shared inbox</h1>
           </div>
-          <label className="form-label mb-0">
+          <label className="hf-label mb-0">
             Organization
             <select
-              className="form-select mt-1"
+              className="hf-select mt-1"
               onChange={(event) => setOrganizationId(event.target.value)}
               value={organizationId}
             >
@@ -649,7 +700,7 @@ export function InboxPage() {
           </label>
           {canCreate && (
             <button
-              className="btn primary-button"
+              className="hf-button primary-button"
               onClick={() => setShowCreate((value) => !value)}
               type="button"
             >
@@ -658,24 +709,24 @@ export function InboxPage() {
           )}
         </header>
         {error && (
-          <div className="alert alert-danger mt-3" role="alert">
+          <div className="hf-alert-danger mt-3" role="alert">
             {error}
           </div>
         )}
         {notice && (
-          <div className="alert alert-success mt-3" role="status">
+          <div className="hf-alert-success mt-3" role="status">
             {notice}
           </div>
         )}
         {showCreate && canCreate && (
           <form
-            className="panel row g-3 mx-0 mt-3 p-3 p-lg-4"
+            className="panel grid grid-cols-12 gap-3 mx-0 mt-3 p-3 lg:p-4"
             onSubmit={(event) => void createTicket(event)}
           >
-            <h2 className="h4">New ticket</h2>
-            <label className="col-md-6 form-label">
+            <h2 className="text-xl font-semibold tracking-tight">New ticket</h2>
+            <label className="md:col-span-6 hf-label">
               Customer
-              <select className="form-select mt-1" name="customerId" required>
+              <select className="hf-select mt-1" name="customerId" required>
                 <option value="">Choose a customer</option>
                 {customers.map((customer) => (
                   <option key={customer.id} value={customer.id}>
@@ -685,9 +736,9 @@ export function InboxPage() {
                 ))}
               </select>
             </label>
-            <label className="col-md-6 form-label">
+            <label className="md:col-span-6 hf-label">
               Assign to
-              <select className="form-select mt-1" name="assignedUserId">
+              <select className="hf-select mt-1" name="assignedUserId">
                 <option value="">Unassigned</option>
                 {members
                   .filter((member) => member.role === 'AGENT' || member.role === 'SUPERVISOR')
@@ -698,28 +749,28 @@ export function InboxPage() {
                   ))}
               </select>
             </label>
-            <label className="col-md-6 form-label">
+            <label className="md:col-span-6 hf-label">
               Subject
               <input
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 maxLength={180}
                 minLength={1}
                 name="title"
                 required
               />
             </label>
-            <label className="col-md-3 form-label">
+            <label className="md:col-span-3 hf-label">
               Priority
-              <select className="form-select mt-1" name="priority">
+              <select className="hf-select mt-1" name="priority">
                 <option>NORMAL</option>
                 <option>LOW</option>
                 <option>HIGH</option>
                 <option>URGENT</option>
               </select>
             </label>
-            <label className="col-md-3 form-label">
+            <label className="md:col-span-3 hf-label">
               Category
-              <select className="form-select mt-1" name="category">
+              <select className="hf-select mt-1" name="category">
                 <option>OTHER</option>
                 <option>BILLING</option>
                 <option>TECHNICAL</option>
@@ -727,10 +778,10 @@ export function InboxPage() {
                 <option>FEATURE_REQUEST</option>
               </select>
             </label>
-            <label className="col-12 form-label">
+            <label className="col-span-12 hf-label">
               Description
               <textarea
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 maxLength={8000}
                 minLength={1}
                 name="description"
@@ -738,44 +789,44 @@ export function InboxPage() {
                 rows={4}
               />
             </label>
-            <div className="col-12">
+            <div className="col-span-12">
               <button
-                className="btn primary-button"
+                className="hf-button primary-button"
                 disabled={busy || customers.length === 0}
                 type="submit"
               >
                 Create ticket
               </button>
               {customers.length === 0 && (
-                <span className="small text-secondary ms-2">
+                <span className="text-sm text-secondary ms-2">
                   Add a customer profile before creating a ticket.
                 </span>
               )}
             </div>
           </form>
         )}
-        <section className="row g-3 mt-1">
-          <div className="col-12 col-xxl-5">
-            <section className="panel p-3 p-lg-4" aria-labelledby="ticket-list-heading">
-              <div className="d-flex flex-wrap justify-content-between gap-2 align-items-center">
-                <h2 className="h4 mb-0" id="ticket-list-heading">
+        <section className="grid grid-cols-12 gap-3 mt-1">
+          <div className="col-span-12 2xl:col-span-5">
+            <section className="panel p-3 lg:p-4" aria-labelledby="ticket-list-heading">
+              <div className="flex flex-wrap justify-between gap-2 items-center">
+                <h2 className="text-xl font-semibold tracking-tight mb-0" id="ticket-list-heading">
                   Tickets
                 </h2>
-                <span className="badge text-bg-light">{active?.role}</span>
+                <span className="hf-badge bg-slate-100 text-slate-700">{active?.role}</span>
               </div>
               <form
-                className="row g-2 mt-2"
+                className="grid grid-cols-12 gap-2 mt-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void loadTickets();
                 }}
               >
-                <label className="visually-hidden" htmlFor="ticket-search">
+                <label className="sr-only" htmlFor="ticket-search">
                   Search tickets
                 </label>
-                <div className="col-12">
+                <div className="col-span-12">
                   <input
-                    className="form-control"
+                    className="hf-input"
                     id="ticket-search"
                     maxLength={180}
                     onChange={(event) => setQuery(event.target.value)}
@@ -783,11 +834,11 @@ export function InboxPage() {
                     value={query}
                   />
                 </div>
-                <label className="col-6">
-                  <span className="visually-hidden">Filter by status</span>
+                <label className="col-span-6">
+                  <span className="sr-only">Filter by status</span>
                   <select
                     aria-label="Filter by status"
-                    className="form-select"
+                    className="hf-select"
                     onChange={(event) => setStatus(event.target.value)}
                     value={status}
                   >
@@ -800,11 +851,11 @@ export function InboxPage() {
                 {(active?.role === 'OWNER' ||
                   active?.role === 'ADMIN' ||
                   active?.role === 'VIEWER') && (
-                  <label className="col-6">
-                    <span className="visually-hidden">Filter by assignee</span>
+                  <label className="col-span-6">
+                    <span className="sr-only">Filter by assignee</span>
                     <select
                       aria-label="Filter by assignee"
-                      className="form-select"
+                      className="hf-select"
                       onChange={(event) => setAssignedUserId(event.target.value)}
                       value={assignedUserId}
                     >
@@ -819,11 +870,11 @@ export function InboxPage() {
                     </select>
                   </label>
                 )}
-                <label className="col-6">
-                  <span className="visually-hidden">Filter by priority</span>
+                <label className="col-span-6">
+                  <span className="sr-only">Filter by priority</span>
                   <select
                     aria-label="Filter by priority"
-                    className="form-select"
+                    className="hf-select"
                     onChange={(event) => setPriority(event.target.value)}
                     value={priority}
                   >
@@ -834,11 +885,11 @@ export function InboxPage() {
                     <option>URGENT</option>
                   </select>
                 </label>
-                <label className="col-6">
-                  <span className="visually-hidden">Filter by category</span>
+                <label className="col-span-6">
+                  <span className="sr-only">Filter by category</span>
                   <select
                     aria-label="Filter by category"
-                    className="form-select"
+                    className="hf-select"
                     onChange={(event) => setCategory(event.target.value)}
                     value={category}
                   >
@@ -850,11 +901,11 @@ export function InboxPage() {
                     <option>OTHER</option>
                   </select>
                 </label>
-                <label className="col-6">
-                  <span className="visually-hidden">Filter by tag</span>
+                <label className="col-span-6">
+                  <span className="sr-only">Filter by tag</span>
                   <select
                     aria-label="Filter by tag"
-                    className="form-select"
+                    className="hf-select"
                     onChange={(event) => setTagId(event.target.value)}
                     value={tagId}
                   >
@@ -866,11 +917,11 @@ export function InboxPage() {
                     ))}
                   </select>
                 </label>
-                <label className="col-6">
-                  <span className="visually-hidden">Sort tickets by</span>
+                <label className="col-span-6">
+                  <span className="sr-only">Sort tickets by</span>
                   <select
                     aria-label="Sort tickets by"
-                    className="form-select"
+                    className="hf-select"
                     onChange={(event) => {
                       const [field, direction] = event.target.value.split(':');
                       setSortBy(field ?? 'updatedAt');
@@ -885,15 +936,15 @@ export function InboxPage() {
                     <option value="status:asc">Status</option>
                   </select>
                 </label>
-                <button className="btn btn-outline-primary" disabled={loading} type="submit">
+                <button className="hf-button-outline-primary" disabled={loading} type="submit">
                   Apply filters
                 </button>
-                <div className="col-12 d-flex flex-wrap gap-2 align-items-center border-top pt-2">
-                  <label className="visually-hidden" htmlFor="saved-inbox-view">
+                <div className="col-span-12 flex flex-wrap gap-2 items-center border-t pt-2">
+                  <label className="sr-only" htmlFor="saved-inbox-view">
                     Shared saved view
                   </label>
                   <select
-                    className="form-select w-auto"
+                    className="hf-select w-auto"
                     id="saved-inbox-view"
                     value={selectedViewId}
                     onChange={(event) => {
@@ -914,11 +965,11 @@ export function InboxPage() {
                       </option>
                     ))}
                   </select>
-                  <label className="visually-hidden" htmlFor="saved-view-name">
+                  <label className="sr-only" htmlFor="saved-view-name">
                     Name this shared view
                   </label>
                   <input
-                    className="form-control w-auto"
+                    className="hf-input w-auto"
                     id="saved-view-name"
                     maxLength={80}
                     onChange={(event) => setViewName(event.target.value)}
@@ -926,7 +977,7 @@ export function InboxPage() {
                     value={viewName}
                   />
                   <button
-                    className="btn btn-outline-secondary"
+                    className="hf-button-outline-secondary"
                     disabled={!viewName.trim()}
                     onClick={() => void saveCurrentView()}
                     type="button"
@@ -935,7 +986,7 @@ export function InboxPage() {
                   </button>
                   {selectedViewId && (
                     <button
-                      className="btn btn-outline-danger"
+                      className="hf-button-outline-danger"
                       onClick={() => {
                         const viewId = selectedViewId;
                         void request(
@@ -969,22 +1020,24 @@ export function InboxPage() {
                   Loading tickets…
                 </p>
               ) : tickets.length ? (
-                <ul className="list-group list-group-flush mt-3">
+                <ul className="hf-list-flush mt-3">
                   {tickets.map((ticket) => (
-                    <li className="list-group-item px-0" key={ticket.id}>
+                    <li className="hf-list-item px-0" key={ticket.id}>
                       <button
-                        className={`btn text-start w-100 ${selected?.id === ticket.id ? 'bg-light' : ''}`}
+                        className={`hf-button text-left w-full ${selected?.id === ticket.id ? 'bg-light' : ''}`}
                         onClick={() => void selectTicket(ticket.id)}
                         type="button"
                       >
-                        <span className="d-flex justify-content-between gap-2">
+                        <span className="flex justify-between gap-2">
                           <strong>{ticket.title}</strong>
-                          <span className="badge text-bg-light">{ticket.status}</span>
+                          <span className="hf-badge bg-slate-100 text-slate-700">
+                            {ticket.status}
+                          </span>
                         </span>
-                        <span className="d-block small text-secondary">
+                        <span className="block text-sm text-secondary">
                           {ticket.customer.name} · {ticket.priority} · {ticket.category}
                         </span>
-                        <span className="d-block small text-secondary">
+                        <span className="block text-sm text-secondary">
                           {ticket.assignee?.membership.user.name ?? 'Unassigned'} ·{' '}
                           {new Date(ticket.updatedAt).toLocaleString()}
                         </span>
@@ -997,7 +1050,7 @@ export function InboxPage() {
               )}
               {nextCursor && (
                 <button
-                  className="btn btn-outline-secondary mt-3"
+                  className="hf-button-outline-secondary mt-3"
                   disabled={loading}
                   onClick={() => void loadTickets(nextCursor, true)}
                   type="button"
@@ -1007,11 +1060,20 @@ export function InboxPage() {
               )}
             </section>
           </div>
-          <div className="col-12 col-xxl-7">
-            <section className="panel p-3 p-lg-4" aria-labelledby="ticket-detail-heading">
-              <h2 className="h4" id="ticket-detail-heading">
+          <div className="col-span-12 2xl:col-span-7">
+            <section className="panel p-3 lg:p-4" aria-labelledby="ticket-detail-heading">
+              <h2 className="text-xl font-semibold tracking-tight" id="ticket-detail-heading">
                 {selected?.title ?? 'Ticket details'}
               </h2>
+              {selected && (
+                <p className="text-sm text-secondary" aria-live="polite" role="status">
+                  {liveStatus === 'connected'
+                    ? 'Live ticket updates connected.'
+                    : liveStatus === 'connecting'
+                      ? 'Connecting to live ticket updates…'
+                      : 'Live ticket updates disconnected. Use refresh to see new replies.'}
+                </p>
+              )}
               {!selected ? (
                 <p className="text-secondary">
                   Select a ticket to view its customer context, history, replies, and available
@@ -1019,8 +1081,8 @@ export function InboxPage() {
                 </p>
               ) : (
                 <>
-                  <div className="row g-3">
-                    <div className="col-md-7">
+                  <div className="grid grid-cols-12 gap-3">
+                    <div className="md:col-span-7">
                       <p className="mb-1">
                         <strong>Customer:</strong> {selected.customer.name}
                         {selected.customer.company ? ` · ${selected.customer.company}` : ''}
@@ -1040,7 +1102,7 @@ export function InboxPage() {
                       </p>
                       {selected.tags.map(({ tag }) => (
                         <span
-                          className="badge me-1"
+                          className="hf-badge me-1"
                           key={tag.id}
                           style={{ backgroundColor: tag.color }}
                         >
@@ -1049,11 +1111,11 @@ export function InboxPage() {
                       ))}
                     </div>
                     {canUpdate && (
-                      <div className="col-md-5">
-                        <label className="form-label">
+                      <div className="md:col-span-5">
+                        <label className="hf-label">
                           Status
                           <select
-                            className="form-select"
+                            className="hf-select"
                             disabled={busy}
                             onChange={(event) =>
                               void updateTicket(
@@ -1068,10 +1130,10 @@ export function InboxPage() {
                             <option>RESOLVED</option>
                           </select>
                         </label>
-                        <label className="form-label">
+                        <label className="hf-label">
                           Priority
                           <select
-                            className="form-select"
+                            className="hf-select"
                             disabled={busy}
                             onChange={(event) =>
                               void updateTicket(
@@ -1087,10 +1149,10 @@ export function InboxPage() {
                             <option>URGENT</option>
                           </select>
                         </label>
-                        <label className="form-label">
+                        <label className="hf-label">
                           Category
                           <select
-                            className="form-select"
+                            className="hf-select"
                             disabled={busy}
                             onChange={(event) =>
                               void updateTicket(
@@ -1111,10 +1173,10 @@ export function InboxPage() {
                     )}
                     {canAssign && (
                       <>
-                        <label className="col-md-6 form-label">
+                        <label className="md:col-span-6 hf-label">
                           Assignment
                           <select
-                            className="form-select"
+                            className="hf-select"
                             disabled={busy}
                             onChange={(event) => void assignTicket(event.target.value)}
                             value={selected.assignee?.userId ?? ''}
@@ -1132,11 +1194,11 @@ export function InboxPage() {
                           </select>
                         </label>
                         {active?.role === 'SUPERVISOR' && (
-                          <label className="col-md-6 form-label">
+                          <label className="md:col-span-6 hf-label">
                             Supervisor override reason
                             <select
                               aria-label="Supervisor override reason"
-                              className="form-select"
+                              className="hf-select"
                               onChange={(event) => setOverrideReason(event.target.value)}
                               value={overrideReason}
                             >
@@ -1152,13 +1214,13 @@ export function InboxPage() {
                       </>
                     )}
                     {(active?.role === 'AGENT' || active?.role === 'SUPERVISOR') && (
-                      <fieldset className="col-12 border rounded p-3">
-                        <legend className="float-none w-auto fs-6 px-2">Team handoff</legend>
-                        <div className="row g-2 align-items-end">
-                          <label className="col-md-4 form-label">
+                      <fieldset className="col-span-12 border rounded p-3">
+                        <legend className="float-none w-auto text-base px-2">Team handoff</legend>
+                        <div className="grid grid-cols-12 gap-2 items-end">
+                          <label className="md:col-span-4 hf-label">
                             Destination team
                             <select
-                              className="form-select"
+                              className="hf-select"
                               value={handoffTeamId}
                               onChange={(event) => {
                                 setHandoffTeamId(event.target.value);
@@ -1173,10 +1235,10 @@ export function InboxPage() {
                               ))}
                             </select>
                           </label>
-                          <label className="col-md-4 form-label">
+                          <label className="md:col-span-4 hf-label">
                             Team member
                             <select
-                              className="form-select"
+                              className="hf-select"
                               value={handoffUserId}
                               onChange={(event) => setHandoffUserId(event.target.value)}
                             >
@@ -1190,10 +1252,10 @@ export function InboxPage() {
                                 ))}
                             </select>
                           </label>
-                          <label className="col-md-4 form-label">
+                          <label className="md:col-span-4 hf-label">
                             Handoff reason
                             <select
-                              className="form-select"
+                              className="hf-select"
                               value={handoffReason}
                               onChange={(event) => setHandoffReason(event.target.value)}
                             >
@@ -1205,10 +1267,10 @@ export function InboxPage() {
                               <option value="OTHER">Other</option>
                             </select>
                           </label>
-                          <div className="col-12">
+                          <div className="col-span-12">
                             <button
                               type="button"
-                              className="btn btn-outline-primary"
+                              className="hf-button-outline-primary"
                               disabled={busy || !handoffTeamId || !handoffUserId || !handoffReason}
                               onClick={() => void handoffTicket()}
                             >
@@ -1219,10 +1281,10 @@ export function InboxPage() {
                       </fieldset>
                     )}
                     {canUpdate && tags.length > 0 && (
-                      <label className="col-md-6 form-label">
+                      <label className="md:col-span-6 hf-label">
                         Tags
                         <select
-                          className="form-select"
+                          className="hf-select"
                           multiple
                           onChange={(event) =>
                             void updateTicket(
@@ -1248,17 +1310,17 @@ export function InboxPage() {
                   </div>
                   {canManageTags && (
                     <>
-                      <div className="d-flex flex-wrap gap-2 mt-3" aria-label="Organization tags">
+                      <div className="flex flex-wrap gap-2 mt-3" aria-label="Organization tags">
                         {tags.map((tag) => (
                           <span
-                            className="badge d-inline-flex align-items-center gap-1"
+                            className="hf-badge inline-flex items-center gap-1"
                             key={tag.id}
                             style={{ backgroundColor: tag.color }}
                           >
                             {tag.name}
                             <button
                               aria-label={`Delete ${tag.name} tag`}
-                              className="btn-close btn-close-white"
+                              className="hf-close hf-close hf-close-white"
                               disabled={busy}
                               onClick={() => void deleteTag(tag.id)}
                               type="button"
@@ -1267,14 +1329,14 @@ export function InboxPage() {
                         ))}
                       </div>
                       <form
-                        className="d-flex flex-wrap gap-2 mt-3"
+                        className="flex flex-wrap gap-2 mt-3"
                         onSubmit={(event) => void manageTag(event)}
                       >
-                        <label className="visually-hidden" htmlFor="new-tag">
+                        <label className="sr-only" htmlFor="new-tag">
                           Create organization tag
                         </label>
                         <input
-                          className="form-control"
+                          className="hf-input"
                           id="new-tag"
                           maxLength={40}
                           name="name"
@@ -1284,7 +1346,7 @@ export function InboxPage() {
                         />
                         <select
                           aria-label="Tag color"
-                          className="form-select"
+                          className="hf-select"
                           name="color"
                           style={{ maxWidth: 150 }}
                         >
@@ -1295,7 +1357,11 @@ export function InboxPage() {
                           <option value="#2563eb">Blue</option>
                           <option value="#7c3aed">Purple</option>
                         </select>
-                        <button className="btn btn-outline-secondary" disabled={busy} type="submit">
+                        <button
+                          className="hf-button-outline-secondary"
+                          disabled={busy}
+                          type="submit"
+                        >
                           Add tag
                         </button>
                       </form>
@@ -1303,9 +1369,9 @@ export function InboxPage() {
                   )}
                   {canUpdate && (
                     <details className="mt-3">
-                      <summary className="btn btn-link px-0">Edit ticket details</summary>
+                      <summary className="hf-button-link px-0">Edit ticket details</summary>
                       <form
-                        className="row g-2 mt-1"
+                        className="grid grid-cols-12 gap-2 mt-1"
                         onSubmit={(event) => {
                           event.preventDefault();
                           const data = new FormData(event.currentTarget);
@@ -1315,10 +1381,10 @@ export function InboxPage() {
                           );
                         }}
                       >
-                        <label className="col-12 form-label">
+                        <label className="col-span-12 hf-label">
                           Subject
                           <input
-                            className="form-control mt-1"
+                            className="hf-input mt-1"
                             key={`${selected.id}-title`}
                             defaultValue={selected.title}
                             maxLength={180}
@@ -1326,10 +1392,10 @@ export function InboxPage() {
                             required
                           />
                         </label>
-                        <label className="col-12 form-label">
+                        <label className="col-span-12 hf-label">
                           Description
                           <textarea
-                            className="form-control mt-1"
+                            className="hf-input mt-1"
                             key={`${selected.id}-description`}
                             defaultValue={selected.description}
                             maxLength={8000}
@@ -1338,35 +1404,41 @@ export function InboxPage() {
                             rows={3}
                           />
                         </label>
-                        <div className="col-12">
-                          <button className="btn btn-outline-primary" disabled={busy} type="submit">
+                        <div className="col-span-12">
+                          <button
+                            className="hf-button-outline-primary"
+                            disabled={busy}
+                            type="submit"
+                          >
                             Save details
                           </button>
                         </div>
                       </form>
                     </details>
                   )}
-                  <h3 className="h5 mt-4">Conversation and replies</h3>
-                  <div className="vstack gap-2">
+                  <h3 className="text-lg font-semibold tracking-tight mt-4">
+                    Conversation and replies
+                  </h3>
+                  <div className="flex flex-col gap-3 gap-2">
                     {selected.replies.map((reply) => (
                       <article
-                        className={`border rounded-3 p-3 ${reply.visibility === 'INTERNAL' ? 'bg-warning-subtle' : 'bg-light'}`}
+                        className={`border rounded-xl p-3 ${reply.visibility === 'INTERNAL' ? 'bg-warning-subtle' : 'bg-light'}`}
                         key={reply.id}
                       >
-                        <div className="d-flex justify-content-between gap-2">
+                        <div className="flex justify-between gap-2">
                           <strong>{reply.author?.name ?? 'Support'}</strong>
-                          <span className="badge text-bg-secondary">
+                          <span className="hf-badge bg-slate-600 text-white">
                             {reply.visibility === 'INTERNAL' ? 'Internal note' : 'Customer reply'}
                           </span>
                         </div>
                         {selected.events && (
                           <details className="mt-3">
-                            <summary className="fw-semibold">Ticket activity</summary>
-                            <ol className="list-group list-group-flush mt-2">
+                            <summary className="font-semibold">Ticket activity</summary>
+                            <ol className="hf-list-flush mt-2">
                               {selected.events.map((item) => (
-                                <li className="list-group-item px-0" key={item.id}>
+                                <li className="hf-list-item px-0" key={item.id}>
                                   {item.summary}
-                                  <span className="d-block small text-secondary">
+                                  <span className="block text-sm text-secondary">
                                     {new Date(item.createdAt).toLocaleString()}
                                   </span>
                                 </li>
@@ -1379,7 +1451,7 @@ export function InboxPage() {
                         </p>
                         {reply.attachments?.map((attachment) => (
                           <button
-                            className="btn btn-link btn-sm p-0 me-3"
+                            className="hf-button-link hf-button-sm p-0 me-3"
                             key={attachment.id}
                             onClick={() =>
                               void downloadTicketAttachment(
@@ -1398,29 +1470,32 @@ export function InboxPage() {
                             {attachment.fileName} ({Math.ceil(attachment.byteSize / 1024)} KB)
                           </button>
                         ))}
-                        <time className="small text-secondary">
+                        <time className="text-sm text-secondary">
                           {new Date(reply.createdAt).toLocaleString()}
                         </time>
                       </article>
                     ))}
                   </div>
                   <section
-                    className="border rounded-3 p-3 mt-3"
+                    className="border rounded-xl p-3 mt-3"
                     aria-labelledby="cobrowsing-heading"
                   >
-                    <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <h3 className="h6 mb-1" id="cobrowsing-heading">
+                        <h3
+                          className="text-base font-semibold tracking-tight mb-1"
+                          id="cobrowsing-heading"
+                        >
                           Co-browsing consent
                         </h3>
-                        <p className="small text-secondary mb-0">
+                        <p className="text-sm text-secondary mb-0">
                           Consent and audit foundations only. Browser capture and screen sharing are
                           not active.
                         </p>
                       </div>
                       {canUpdate && (
                         <button
-                          className="btn btn-outline-primary btn-sm"
+                          className="hf-button-outline-primary hf-button-sm"
                           disabled={
                             busy ||
                             (coBrowsingForTicketId === selected.id &&
@@ -1438,15 +1513,15 @@ export function InboxPage() {
                     {coBrowsingForTicketId === selected.id &&
                       coBrowsingRequests.map((item) => (
                         <div
-                          className="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top mt-2 pt-2"
+                          className="flex flex-wrap justify-between items-center gap-2 border-t mt-2 pt-2"
                           key={item.id}
                         >
-                          <span className="small">
+                          <span className="text-sm">
                             {item.status} · expires {new Date(item.expiresAt).toLocaleString()}
                           </span>
                           {canUpdate && ['REQUESTED', 'CONSENTED'].includes(item.status) && (
                             <button
-                              className="btn btn-outline-secondary btn-sm"
+                              className="hf-button-outline-secondary hf-button-sm"
                               disabled={busy}
                               onClick={() => void closeCoBrowsing(item.id)}
                               type="button"
@@ -1459,10 +1534,10 @@ export function InboxPage() {
                   </section>
                   {canUpdate && (
                     <form className="mt-3" onSubmit={(event) => void addReply(event)}>
-                      <label className="form-label w-100">
+                      <label className="hf-label w-full">
                         Reply or note
                         <textarea
-                          className="form-control mt-1"
+                          className="hf-input mt-1"
                           maxLength={8000}
                           minLength={1}
                           name="body"
@@ -1483,47 +1558,47 @@ export function InboxPage() {
                         />
                       </label>
                       {typingUsers.length > 0 && (
-                        <p className="small text-secondary">
+                        <p className="text-sm text-secondary">
                           {typingUsers.length} teammate(s) typing a reply.
                         </p>
                       )}
                       {collisionHolder && (
-                        <p className="small text-warning-emphasis">
+                        <p className="text-sm text-amber-800">
                           This ticket is currently being edited by another teammate (lock holder{' '}
                           {collisionHolder}).
                         </p>
                       )}
-                      <label className="form-label w-100 small text-secondary">
+                      <label className="hf-label w-full text-sm text-secondary">
                         Staff user UUIDs to mention (internal notes only, comma-separated)
                         <input
-                          className="form-control"
+                          className="hf-input"
                           name="mentionUserIds"
                           placeholder="Staff UUIDs"
                         />
                       </label>
-                      <label className="form-label w-100">
+                      <label className="hf-label w-full">
                         Attach files (PDF, PNG, JPG, JPEG, WEBP or TXT; up to 10 MiB each and 25 MiB
                         total per message)
                         <input
                           accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/png,image/jpeg,image/webp,text/plain"
-                          className="form-control"
+                          className="hf-input"
                           disabled={busy}
                           multiple
                           name="attachments"
                           type="file"
                         />
                       </label>
-                      <div className="d-flex flex-wrap align-items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <select
                           aria-label="Reply visibility"
-                          className="form-select"
+                          className="hf-select"
                           name="visibility"
                           style={{ maxWidth: 220 }}
                         >
                           <option value="PUBLIC">Customer-visible reply</option>
                           <option value="INTERNAL">Internal note</option>
                         </select>
-                        <button className="btn primary-button" disabled={busy} type="submit">
+                        <button className="hf-button primary-button" disabled={busy} type="submit">
                           Add reply
                         </button>
                       </div>

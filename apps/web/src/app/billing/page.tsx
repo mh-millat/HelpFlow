@@ -59,20 +59,20 @@ export default function BillingPage() {
 
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
+      <nav className="flex gap-3 mb-4">
         <Link href="/workspace">Workspace</Link>
         <Link href="/analytics">Analytics</Link>
       </nav>
-      <h1 className="h2">Billing and usage</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Billing and usage</h1>
       <p className="text-secondary">
         Provider-independent account and usage view. No plan price, quota, or payment method is
         configured.
       </p>
       {organizations.length > 1 && (
-        <label className="form-label">
+        <label className="hf-label">
           Organization
           <select
-            className="form-select"
+            className="hf-select"
             value={organizationId}
             onChange={(event) => setOrganizationId(event.target.value)}
           >
@@ -85,7 +85,7 @@ export default function BillingPage() {
         </label>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
@@ -95,15 +95,17 @@ export default function BillingPage() {
       )}
       {summary && !loading && (
         <>
-          <section className="card p-3 mb-3">
-            <h2 className="h5">Subscription</h2>
+          <section className="hf-card p-3 mb-3">
+            <h2 className="text-lg font-semibold tracking-tight">Subscription</h2>
             <p className="mb-1">Status: {summary.subscription.status}</p>
             <p className="mb-0">
               Plan: {summary.subscription.plan?.displayName ?? 'Not configured'}
             </p>
           </section>
-          <section className="card p-3">
-            <h2 className="h5">Usage recorded in the last 30 days</h2>
+          <section className="hf-card p-3">
+            <h2 className="text-lg font-semibold tracking-tight">
+              Usage recorded in the last 30 days
+            </h2>
             {summary.usage.length ? (
               <ul className="mb-0">
                 {summary.usage.map((item) => (
@@ -116,7 +118,7 @@ export default function BillingPage() {
               <p className="mb-0">No usage events recorded in this period.</p>
             )}
           </section>
-          <p className="small text-secondary mt-3">
+          <p className="text-sm text-secondary mt-3">
             Payment provider: {summary.billingProviderConfigured ? 'Configured' : 'Not configured'}{' '}
             · Commercial terms:{' '}
             {summary.commercialTermsConfigured ? 'Configured' : 'Not configured'}

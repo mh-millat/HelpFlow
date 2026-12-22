@@ -327,9 +327,9 @@ export function AiAssistantPage() {
 
   return (
     <main className="container py-4 py-lg-5">
-      <header className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <p className="text-uppercase small fw-semibold text-primary mb-1">
+          <p className="uppercase text-sm font-semibold text-violet-700 mb-1">
             HelpFlow · Staff tools
           </p>
           <h1 className="page-title mb-0">Agent assist</h1>
@@ -337,26 +337,26 @@ export function AiAssistantPage() {
             Ask about approved knowledge and review cited evidence before replying.
           </p>
         </div>
-        <Link className="btn btn-outline-secondary" href="/inbox">
+        <Link className="hf-button hf-button-outline-secondary" href="/inbox">
           Back to inbox
         </Link>
       </header>
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-info" role="status">
+        <div className="hf-alert hf-alert-info" role="status">
           {notice}
         </div>
       )}
       <div className="mb-3">
-        <label className="form-label" htmlFor="ai-organization">
+        <label className="hf-label" htmlFor="ai-organization">
           Workspace
         </label>
         <select
-          className="form-select"
+          className="hf-select"
           id="ai-organization"
           onChange={(event) => {
             setOrganizationId(event.target.value);
@@ -373,18 +373,18 @@ export function AiAssistantPage() {
         </select>
       </div>
       {canManage && config && (
-        <section className="card mb-4" aria-labelledby="ai-settings-heading">
-          <div className="card-body">
-            <h2 className="h5" id="ai-settings-heading">
+        <section className="hf-card mb-4" aria-labelledby="ai-settings-heading">
+          <div className="hf-card-body">
+            <h2 className="text-lg font-semibold tracking-tight" id="ai-settings-heading">
               Assistant controls
             </h2>
-            <form className="row g-3 align-items-end" onSubmit={saveConfig}>
-              <div className="col-12 col-md-4">
-                <label className="form-label" htmlFor="ai-enabled">
+            <form className="grid grid-cols-12 gap-3 items-end" onSubmit={saveConfig}>
+              <div className="col-span-12 md:col-span-4">
+                <label className="hf-label" htmlFor="ai-enabled">
                   Agent assist
                 </label>
                 <select
-                  className="form-select"
+                  className="hf-select"
                   id="ai-enabled"
                   onChange={(event) =>
                     setConfig({ ...config, enabled: event.target.value === 'true' })
@@ -395,12 +395,12 @@ export function AiAssistantPage() {
                   <option value="true">Enabled</option>
                 </select>
               </div>
-              <div className="col-12 col-md-4">
-                <label className="form-label" htmlFor="ai-similarity">
+              <div className="col-span-12 md:col-span-4">
+                <label className="hf-label" htmlFor="ai-similarity">
                   Minimum source similarity: {similarity.toFixed(2)}
                 </label>
                 <input
-                  className="form-range"
+                  className="hf-range"
                   id="ai-similarity"
                   max="1"
                   min="0"
@@ -410,12 +410,12 @@ export function AiAssistantPage() {
                   value={similarity}
                 />
               </div>
-              <div className="col-12 col-md-2">
-                <label className="form-label" htmlFor="ai-limit">
+              <div className="col-span-12 md:col-span-2">
+                <label className="hf-label" htmlFor="ai-limit">
                   Requests/hour per staff member
                 </label>
                 <input
-                  className="form-control"
+                  className="hf-input"
                   id="ai-limit"
                   max="120"
                   min="1"
@@ -424,13 +424,17 @@ export function AiAssistantPage() {
                   value={limit}
                 />
               </div>
-              <div className="col-12 col-md-2">
-                <button className="btn btn-primary w-100" disabled={busy} type="submit">
+              <div className="col-span-12 md:col-span-2">
+                <button
+                  className="hf-button hf-button-primary w-full"
+                  disabled={busy}
+                  type="submit"
+                >
                   Save settings
                 </button>
               </div>
             </form>
-            <p className="small text-secondary mt-3 mb-0">
+            <p className="text-sm text-secondary mt-3 mb-0">
               Provider:{' '}
               {config.providerReady
                 ? `${config.provider} · ${config.model}`
@@ -440,9 +444,9 @@ export function AiAssistantPage() {
           </div>
         </section>
       )}
-      <section className="card mb-4" aria-labelledby="review-workflows-heading">
-        <div className="card-body">
-          <h2 className="h4" id="review-workflows-heading">
+      <section className="hf-card mb-4" aria-labelledby="review-workflows-heading">
+        <div className="hf-card-body">
+          <h2 className="text-xl font-semibold tracking-tight" id="review-workflows-heading">
             Staff-reviewed assistance
           </h2>
           <p className="text-secondary">
@@ -451,11 +455,11 @@ export function AiAssistantPage() {
             staff review and never changes a ticket or publishes content automatically. Translation
             stays gated by provider and privacy approvals.
           </p>
-          <div className="row g-2 align-items-end">
-            <label className="col-md-5 form-label">
+          <div className="grid grid-cols-12 gap-2 items-end">
+            <label className="md:col-span-5 hf-label">
               Ticket
               <select
-                className="form-select"
+                className="hf-select"
                 onChange={(event) => setReviewTicketId(event.target.value)}
                 value={reviewTicketId}
               >
@@ -466,10 +470,10 @@ export function AiAssistantPage() {
                 ))}
               </select>
             </label>
-            <label className="col-md-4 form-label">
+            <label className="md:col-span-4 hf-label">
               Workflow
               <select
-                className="form-select"
+                className="hf-select"
                 onChange={(event) => setReviewFeature(event.target.value as ReviewFeature)}
                 value={reviewFeature}
               >
@@ -482,9 +486,9 @@ export function AiAssistantPage() {
                 <option value="TRANSLATION">Translation</option>
               </select>
             </label>
-            <div className="col-md-3 d-flex flex-wrap gap-2">
+            <div className="md:col-span-3 flex flex-wrap gap-2">
               <button
-                className="btn btn-primary"
+                className="hf-button hf-button-primary"
                 disabled={busy || !reviewTicketId}
                 onClick={() => void createReview()}
                 type="button"
@@ -492,7 +496,7 @@ export function AiAssistantPage() {
                 Generate for review
               </button>
               <button
-                className="btn btn-outline-primary"
+                className="hf-button hf-button-outline-primary"
                 disabled={busy}
                 onClick={() => void createReview('REPORT_INSIGHT')}
                 type="button"
@@ -504,23 +508,23 @@ export function AiAssistantPage() {
           {!reviewItems.length ? (
             <p className="text-secondary mt-3 mb-0">No review suggestions have been created.</p>
           ) : (
-            <div className="vstack gap-3 mt-3">
+            <div className="flex flex-col gap-3 gap-3 mt-3">
               {reviewItems.map((item) => (
                 <article className="border rounded p-3" key={item.id}>
-                  <div className="d-flex justify-content-between gap-2">
+                  <div className="flex justify-between gap-2">
                     <strong>{item.feature.replaceAll('_', ' ')}</strong>
-                    <span className="badge text-bg-secondary">{item.status}</span>
+                    <span className="hf-badge bg-slate-600 text-white">{item.status}</span>
                   </div>
                   <pre
-                    className="small bg-body-tertiary rounded p-2 mt-2 mb-2"
+                    className="text-sm bg-slate-50 rounded p-2 mt-2 mb-2"
                     style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
                   >
                     {JSON.stringify(item.suggestion, null, 2)}
                   </pre>
                   {item.status === 'PENDING' && (
-                    <div className="d-flex gap-2">
+                    <div className="flex gap-2">
                       <button
-                        className="btn btn-sm btn-outline-success"
+                        className="hf-button-sm hf-button-outline-success"
                         disabled={busy}
                         onClick={() => void reviewSuggestion(item, 'ACCEPTED')}
                         type="button"
@@ -528,7 +532,7 @@ export function AiAssistantPage() {
                         Accept as reviewed
                       </button>
                       <button
-                        className="btn btn-sm btn-outline-danger"
+                        className="hf-button-sm hf-button-outline-danger"
                         disabled={busy}
                         onClick={() => void reviewSuggestion(item, 'REJECTED')}
                         type="button"
@@ -543,15 +547,15 @@ export function AiAssistantPage() {
           )}
         </div>
       </section>
-      <div className="row g-4">
-        <aside className="col-12 col-lg-3">
-          <div className="card h-100">
-            <div className="card-body">
-              <div className="d-flex justify-content-between align-items-center gap-2">
-                <h2 className="h5 mb-0">Sessions</h2>
-                <div className="d-flex gap-2">
+      <div className="grid grid-cols-12 gap-4">
+        <aside className="col-span-12 lg:col-span-3">
+          <div className="hf-card h-full">
+            <div className="hf-card-body">
+              <div className="flex justify-between items-center gap-2">
+                <h2 className="text-lg font-semibold tracking-tight mb-0">Sessions</h2>
+                <div className="flex gap-2">
                   <button
-                    className="btn btn-sm btn-outline-primary"
+                    className="hf-button-sm hf-button-outline-primary"
                     disabled={busy || !organizationId}
                     onClick={() => void createSession()}
                     type="button"
@@ -559,7 +563,7 @@ export function AiAssistantPage() {
                     New
                   </button>
                   <button
-                    className="btn btn-sm btn-outline-danger"
+                    className="hf-button-sm hf-button-outline-danger"
                     disabled={busy || !activeId}
                     onClick={() => void deleteSession()}
                     type="button"
@@ -568,17 +572,17 @@ export function AiAssistantPage() {
                   </button>
                 </div>
               </div>
-              <div className="list-group list-group-flush mt-3">
+              <div className="hf-list-flush mt-3">
                 {sessions.map((session) => (
                   <button
                     aria-current={session.id === activeId ? 'true' : undefined}
-                    className={`list-group-item list-group-item-action ${session.id === activeId ? 'active' : ''}`}
+                    className={`hf-list-item-action ${session.id === activeId ? 'active' : ''}`}
                     key={session.id}
                     onClick={() => void selectSession(session.id)}
                     type="button"
                   >
                     {session.title}
-                    <span className="d-block small">
+                    <span className="block text-sm">
                       {new Date(session.updatedAt).toLocaleString()}
                     </span>
                   </button>
@@ -587,28 +591,28 @@ export function AiAssistantPage() {
             </div>
           </div>
         </aside>
-        <section className="col-12 col-lg-9" aria-label="Agent assist conversation">
-          <div className="card">
-            <div className="card-body">
+        <section className="col-span-12 lg:col-span-9" aria-label="Agent assist conversation">
+          <div className="hf-card">
+            <div className="hf-card-body">
               <div
                 aria-live="polite"
-                className="d-flex flex-column gap-3 mb-4"
+                className="flex flex-col gap-3 mb-4"
                 style={{ minHeight: 220 }}
               >
                 {messages.map((message) => (
                   <article
-                    className={`p-3 rounded ${message.role === 'USER' ? 'bg-primary-subtle align-self-end' : 'bg-body-tertiary align-self-start'}`}
+                    className={`p-3 rounded ${message.role === 'USER' ? 'bg-primary-subtle self-end' : 'bg-slate-50 self-start'}`}
                     key={message.id}
                     style={{ maxWidth: 'min(100%, 52rem)' }}
                   >
-                    <p className="small fw-semibold mb-1">
+                    <p className="text-sm font-semibold mb-1">
                       {message.role === 'USER' ? 'You' : 'AI suggestion · review before use'}
                     </p>
                     <p className="mb-2" style={{ whiteSpace: 'pre-wrap' }}>
                       {message.content}
                     </p>
                     {message.citations?.length > 0 && (
-                      <ul className="small mb-0 ps-3">
+                      <ul className="text-sm mb-0 ps-3">
                         {message.citations.map((citation) => (
                           <li key={citation.chunkId}>
                             {citation.title} · {citation.sourceFileName} v{citation.sourceVersion} ·{' '}
@@ -626,16 +630,13 @@ export function AiAssistantPage() {
                   </p>
                 )}
               </div>
-              <div className="d-flex flex-column flex-sm-row gap-2">
-                <form
-                  className="d-flex flex-grow-1 flex-column flex-sm-row gap-2"
-                  onSubmit={sendMessage}
-                >
-                  <label className="visually-hidden" htmlFor="ai-question">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <form className="flex grow flex-col sm:flex-row gap-2" onSubmit={sendMessage}>
+                  <label className="sr-only" htmlFor="ai-question">
                     Question for agent assist
                   </label>
                   <textarea
-                    className="form-control"
+                    className="hf-input"
                     id="ai-question"
                     maxLength={3000}
                     onChange={(event) => setDraft(event.target.value)}
@@ -645,7 +646,7 @@ export function AiAssistantPage() {
                     value={draft}
                   />
                   <button
-                    className="btn btn-primary"
+                    className="hf-button hf-button-primary"
                     disabled={busy || !activeId || !config?.enabled}
                     type="submit"
                   >
@@ -653,7 +654,7 @@ export function AiAssistantPage() {
                   </button>
                 </form>
                 <button
-                  className="btn btn-outline-secondary"
+                  className="hf-button hf-button-outline-secondary"
                   disabled={busy || !activeId || !config?.enabled || messages.length === 0}
                   onClick={() => void summarize()}
                   type="button"
@@ -661,7 +662,7 @@ export function AiAssistantPage() {
                   Summarize
                 </button>
               </div>
-              <p className="small text-secondary mt-2 mb-0">
+              <p className="text-sm text-secondary mt-2 mb-0">
                 Suggestions are never sent to customers. Verify citations and review the answer
                 before use.
               </p>

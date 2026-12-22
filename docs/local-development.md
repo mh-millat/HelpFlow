@@ -9,7 +9,7 @@ The Docker services bind to `127.0.0.1` only. `.env.example` contains local-only
 
 ## Start the workspace
 
-1. Copy `.env.example` to `.env` in the repository root.
+1. Copy `.env.example` to `.env` in the repository root. Copy `apps/web/.env.example` to `apps/web/.env.local` if you need a web-specific API URL; the default is `http://localhost:4000`.
 2. Install the locked workspace dependencies:
 
    ```sh
@@ -61,13 +61,21 @@ npm run services:down
 
 ## Configuration
 
-The API validates `NODE_ENV`, `API_PORT`, `WEB_ORIGIN`, `DATABASE_URL`, and `REDIS_URL` at startup. It reports invalid variable names without printing values. Prisma 7 uses the PostgreSQL driver adapter and the repository's `prisma7.config.ts`; it reads the root `.env` file in local development. `NEXT_PUBLIC_API_URL` is the browser-visible API base URL and must never contain credentials or secrets.
+The API validates its required `NODE_ENV`, `API_PORT`, `WEB_ORIGIN`, `DATABASE_URL`, and `REDIS_URL` settings at startup, along with optional email sink, storage, scanner, AI, webhook, MFA, and OIDC settings when supplied. It reports invalid variable names without printing values. Prisma 7 uses the PostgreSQL driver adapter and the repository's `prisma7.config.ts`; it reads the root `.env` file in local development. The web workspace validates `NEXT_PUBLIC_API_URL` at Next.js startup/build, defaults it to `http://localhost:4000`, and rejects invalid URLs or embedded credentials. It is browser-visible and must never contain secrets.
+
+### Local PostgreSQL and Redis
+
+The root `.env.example` values match the PostgreSQL and Redis services in `docker-compose.yml`. PostgreSQL is available on host port `15432` and container port `5432`; Redis uses port `6379`. Start them with `npm run services:up`; Compose binds both ports to loopback. Keep the local database password local and replace the example with a different value if you change the Compose service password. Apply the checked-in schema using `npm run db:migrate:deploy` after `npm run db:generate` and `npm run db:validate`.
+
+### Optional S3-compatible storage
+
+The repository does not start MinIO or another S3-compatible service. The five `S3_*` entries in `.env.example` are commented out so unavailable storage is not implicitly enabled. For local knowledge source and attachment storage, run an S3-compatible service yourself on a private/local interface, create a private bucket, then uncomment and set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` together in the ignored root `.env`. Use credentials issued by that local service and do not reuse them outside development. Until configured, S3-backed uploads remain unavailable; no storage service or credentials are presumed.
 
 Phase 02 account verification, password resets, and invitations use the provider-independent email adapter with an ignored local development sink at `.local-emails/`. Open the generated message file locally to follow a verification/reset/invitation link. These files contain live bearer tokens and must not be committed or shared. Production startup refuses to use this sink; choose an approved provider before enabling production mail. See [Phase 02 authentication and organizations](phase-02-auth-organizations.md) and its [permission matrix](phase-02-permission-matrix.md).
 
 ## Styling boundary
 
-Tailwind CSS 4 utilities and Bootstrap 5 components are both available. Bootstrap is imported into a named CSS cascade layer; Tailwind utilities and HelpFlow tokens control the final responsive design. Shared tokens live in `apps/web/src/app/globals.css`. Avoid importing Bootstrap again in individual components or adding conflicting resets.
+Tailwind CSS 4 is the only CSS framework. Shared tokens and responsive utility styles live in `apps/web/src/app/globals.css`; reusable HelpFlow controls are maintained there without a second CSS framework.
 
 ## CI
 

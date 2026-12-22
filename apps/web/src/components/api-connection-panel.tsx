@@ -69,11 +69,11 @@ export function ApiConnectionPanel() {
   }, []);
 
   return (
-    <section aria-labelledby="runtime-heading" className="panel p-3 p-lg-4">
-      <div className="d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <section aria-labelledby="runtime-heading" className="panel p-3 lg:p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="eyebrow mb-2">Live service check</p>
-          <h2 className="h4 mb-2" id="runtime-heading">
+          <h2 className="text-xl font-semibold tracking-tight mb-2" id="runtime-heading">
             API and infrastructure
           </h2>
           <p className="mb-0 text-secondary">
@@ -81,7 +81,7 @@ export function ApiConnectionPanel() {
           </p>
         </div>
         <button
-          className="btn primary-button rounded-3 px-3"
+          className="hf-button primary-button rounded-xl px-3"
           disabled={connection === 'loading'}
           onClick={() => void checkApi()}
           type="button"
@@ -92,30 +92,30 @@ export function ApiConnectionPanel() {
 
       <div aria-live="polite" className="mt-4">
         {connection === 'loading' && (
-          <div className="runtime-card d-flex align-items-center gap-3 p-3">
-            <span aria-hidden="true" className="spinner-border spinner-border-sm text-primary" />
+          <div className="runtime-card flex items-center gap-3 p-3">
+            <span aria-hidden="true" className="hf-spinner hf-spinner-sm text-violet-700" />
             <span>Checking the API connection…</span>
           </div>
         )}
         {connection === 'unavailable' && (
-          <div className="alert alert-danger mb-0" role="alert">
+          <div className="hf-alert hf-alert-danger mb-0" role="alert">
             <strong>API unavailable.</strong> {errorMessage}
           </div>
         )}
         {connection === 'connected' && (
           <div className="runtime-card p-3">
-            <p className="d-flex align-items-center gap-2 mb-1 fw-semibold">
+            <p className="flex items-center gap-2 mb-1 font-semibold">
               <span aria-hidden="true" className="status-dot" />
               API reachable
             </p>
-            <p className="mb-3 small text-secondary">Checked at {checkedAt}</p>
+            <p className="mb-3 text-sm text-secondary">Checked at {checkedAt}</p>
             {readiness ? (
-              <div className="row g-3">
+              <div className="grid grid-cols-12 gap-3">
                 <ServiceCheck label="PostgreSQL" state={readiness.checks.database} />
                 <ServiceCheck label="Redis" state={readiness.checks.redis} />
-                <div className="col-12">
+                <div className="col-span-12">
                   <p
-                    className={`mb-0 fw-semibold ${readiness.status === 'ready' ? 'text-success' : 'text-danger'}`}
+                    className={`mb-0 font-semibold ${readiness.status === 'ready' ? 'text-emerald-700' : 'text-red-700'}`}
                   >
                     Application readiness:{' '}
                     {readiness.status === 'ready' ? 'Ready' : 'Waiting for dependencies'}
@@ -136,10 +136,10 @@ export function ApiConnectionPanel() {
 
 function ServiceCheck({ label, state }: { label: string; state: 'ok' | 'unavailable' }) {
   return (
-    <div className="col-sm-6">
-      <div className="d-flex align-items-center gap-2">
+    <div className="sm:col-span-6">
+      <div className="flex items-center gap-2">
         <span aria-hidden="true" className={`status-dot${state === 'ok' ? '' : ' unavailable'}`} />
-        <span className="fw-semibold">{label}</span>
+        <span className="font-semibold">{label}</span>
         <span className="ms-auto text-secondary">
           {state === 'ok' ? 'Connected' : 'Unavailable'}
         </span>

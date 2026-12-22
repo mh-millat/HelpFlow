@@ -10,9 +10,18 @@ import { TeamsModule } from '../teams/teams.module';
 import { WebhooksModule } from '../webhooks/webhooks.module';
 import { CoBrowsingService } from './co-browsing.service';
 import { TicketAttachmentsService } from './ticket-attachments.service';
+import { RealtimeModule } from '../realtime/realtime.module';
 
 @Module({
-  imports: [AuthModule, DatabaseModule, AutomationModule, SlaModule, TeamsModule, WebhooksModule],
+  imports: [
+    AuthModule,
+    DatabaseModule,
+    AutomationModule,
+    SlaModule,
+    TeamsModule,
+    WebhooksModule,
+    RealtimeModule,
+  ],
   controllers: [TicketsController],
   providers: [OrganizationGuard, TicketsService, CoBrowsingService, TicketAttachmentsService],
 })

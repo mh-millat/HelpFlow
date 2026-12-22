@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -151,18 +150,13 @@ export function TeamsPage() {
   }
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
-        <Link href="/workspace">Workspace</Link>
-        <Link href="/inbox">Inbox</Link>
-        <Link href="/sla">Routing and SLA</Link>
-      </nav>
-      <h1 className="h2">Team collaboration</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Team collaboration</h1>
       <p className="text-secondary">
         Manage support teams, short-lived presence, and your notification preferences.
       </p>
       {orgs.length > 1 && (
         <select
-          className="form-select mb-3"
+          className="hf-select mb-3"
           aria-label="Organization"
           value={orgId}
           onChange={(e) => setOrgId(e.target.value)}
@@ -175,43 +169,49 @@ export function TeamsPage() {
         </select>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-success" role="status">
+        <div className="hf-alert-success" role="status">
           {notice}
         </div>
       )}
-      <section className="card p-3 my-3">
-        <h2 className="h5">Your presence</h2>
-        <div className="d-flex gap-2">
-          <button className="btn btn-outline-primary" onClick={() => void setMyPresence('online')}>
+      <section className="hf-card p-3 my-3">
+        <h2 className="text-lg font-semibold tracking-tight">Your presence</h2>
+        <div className="flex gap-2">
+          <button
+            className="hf-button-outline-primary"
+            onClick={() => void setMyPresence('online')}
+          >
             Available
           </button>
-          <button className="btn btn-outline-secondary" onClick={() => void setMyPresence('away')}>
+          <button
+            className="hf-button-outline-secondary"
+            onClick={() => void setMyPresence('away')}
+          >
             Away
           </button>
         </div>
-        <p className="small text-secondary mt-2 mb-0">
+        <p className="text-sm text-secondary mt-2 mb-0">
           Presence expires after 90 seconds without refresh.
         </p>
       </section>
-      <section className="row g-3">
-        <div className="col-12 col-lg-7">
-          <h2 className="h5">Teams</h2>
+      <section className="grid grid-cols-12 gap-3">
+        <div className="col-span-12 lg:col-span-7">
+          <h2 className="text-lg font-semibold tracking-tight">Teams</h2>
           {canManage && (
-            <form className="d-flex gap-2 mb-3" onSubmit={createTeam}>
+            <form className="flex gap-2 mb-3" onSubmit={createTeam}>
               <input
-                className="form-control"
+                className="hf-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Team name"
                 required
                 maxLength={120}
               />
-              <button className="btn btn-primary" disabled={busy}>
+              <button className="hf-button-primary" disabled={busy}>
                 Create
               </button>
             </form>
@@ -219,21 +219,21 @@ export function TeamsPage() {
           {teams.length === 0 ? (
             <p>No teams created.</p>
           ) : (
-            <div className="list-group">
+            <div className="hf-list">
               {teams.map((team) => (
-                <article className="list-group-item" key={team.id}>
+                <article className="hf-list-item" key={team.id}>
                   <strong>{team.name}</strong>
-                  <p className="small text-secondary mb-2">{team.members.length} member(s)</p>
+                  <p className="text-sm text-secondary mb-2">{team.members.length} member(s)</p>
                   {team.members.map((member) => (
-                    <span className="badge text-bg-light me-1" key={member.userId}>
+                    <span className="hf-badge bg-slate-100 text-slate-700 me-1" key={member.userId}>
                       {member.membership.user.name}
                     </span>
                   ))}
                   {canManage && (
-                    <form className="d-flex gap-2 mt-2" onSubmit={addMember}>
+                    <form className="flex gap-2 mt-2" onSubmit={addMember}>
                       <input type="hidden" value={activeTeamId} readOnly />
                       <select
-                        className="form-select"
+                        className="hf-select"
                         aria-label={`Selected team for ${team.name}`}
                         value={activeTeamId}
                         onChange={(e) => setActiveTeamId(e.target.value)}
@@ -241,14 +241,14 @@ export function TeamsPage() {
                         <option value={team.id}>{team.name}</option>
                       </select>
                       <input
-                        className="form-control"
+                        className="hf-input"
                         aria-label="Member user UUID"
                         placeholder="Member UUID"
                         value={memberId}
                         onChange={(e) => setMemberId(e.target.value)}
                         required
                       />
-                      <button className="btn btn-outline-primary">Add</button>
+                      <button className="hf-button-outline-primary">Add</button>
                     </form>
                   )}
                 </article>
@@ -256,11 +256,11 @@ export function TeamsPage() {
             </div>
           )}
         </div>
-        <div className="col-12 col-lg-5">
-          <h2 className="h5">Workspace presence</h2>
-          <div className="list-group">
+        <div className="col-span-12 lg:col-span-5">
+          <h2 className="text-lg font-semibold tracking-tight">Workspace presence</h2>
+          <div className="hf-list">
             {presence.map((item) => (
-              <div className="list-group-item d-flex justify-content-between" key={item.userId}>
+              <div className="hf-list-item flex justify-between" key={item.userId}>
                 <span>{item.name}</span>
                 <span>{item.state ?? 'Offline'}</span>
               </div>
@@ -268,11 +268,11 @@ export function TeamsPage() {
           </div>
         </div>
       </section>
-      <section className="card p-3 my-4">
-        <h2 className="h5">Notifications</h2>
-        <label className="form-check">
+      <section className="hf-card p-3 my-4">
+        <h2 className="text-lg font-semibold tracking-tight">Notifications</h2>
+        <label className="hf-check">
           <input
-            className="form-check-input"
+            className="hf-check-input"
             type="checkbox"
             checked={emailEnabled}
             onChange={(e) => void savePreference(e.target.checked)}
@@ -282,14 +282,14 @@ export function TeamsPage() {
         {notices.length === 0 ? (
           <p className="mt-3">No notifications.</p>
         ) : (
-          <div className="list-group mt-3">
+          <div className="hf-list mt-3">
             {notices.map((item) => (
-              <article className="list-group-item" key={item.id}>
-                <div className="d-flex justify-content-between">
+              <article className="hf-list-item" key={item.id}>
+                <div className="flex justify-between">
                   <strong>{item.title}</strong>
                   {!item.readAt && (
                     <button
-                      className="btn btn-sm btn-outline-secondary"
+                      className="hf-button-sm hf-button-outline-secondary"
                       onClick={() => void markRead(item.id)}
                     >
                       Mark read

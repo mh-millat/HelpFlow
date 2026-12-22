@@ -4,15 +4,25 @@ import Redis from 'ioredis';
 @Injectable()
 export class RedisService implements OnModuleDestroy {
   private readonly client = new Redis(process.env.REDIS_URL!, {
-    lazyConnect: true,
     connectTimeout: 2_000,
     maxRetriesPerRequest: 1,
     retryStrategy: () => null,
-    enableOfflineQueue: false,
   });
 
   async ping(): Promise<void> {
     await this.client.ping();
+  }
+
+  async setExpiring(key: string, value: string, seconds: number): Promise<void> {
+    await this.client.set(`hf:${key}`, value, 'EX', seconds);
+  }
+
+  async getValue(key: string): Promise<string | null> {
+    return this.client.get(`hf:${key}`);
+  }
+
+  async deleteValue(key: string): Promise<void> {
+    await this.client.del(`hf:${key}`);
   }
 
   async consumeRateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {

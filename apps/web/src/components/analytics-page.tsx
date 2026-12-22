@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -92,20 +91,18 @@ export function AnalyticsPage() {
   );
   return (
     <main className="container py-4">
-      <nav className="d-flex gap-3 mb-4">
-        <Link href="/workspace">Workspace</Link>
-        <Link href="/inbox">Inbox</Link>
-        <Link href="/sla">Routing and SLA</Link>
-      </nav>
-      <h1 className="h2">Analytics</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Analytics</h1>
       <p className="text-secondary">
         Ticket and SLA metrics use organization-local date boundaries. Reports are limited to 31
         days.
       </p>
-      <form className="row g-2 align-items-end mb-4" onSubmit={(event) => void load(event)}>
-        <label className="col-12 col-md form-label">
+      <form
+        className="grid grid-cols-12 gap-2 items-end mb-4"
+        onSubmit={(event) => void load(event)}
+      >
+        <label className="col-span-12 md:col-span-3 hf-label">
           Organization
-          <select className="form-select" value={orgId} onChange={(e) => setOrgId(e.target.value)}>
+          <select className="hf-select" value={orgId} onChange={(e) => setOrgId(e.target.value)}>
             {orgs.map((org) => (
               <option key={org.id} value={org.id}>
                 {org.name}
@@ -113,41 +110,44 @@ export function AnalyticsPage() {
             ))}
           </select>
         </label>
-        <label className="col form-label">
+        <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
           From
           <input
-            className="form-control"
+            className="hf-input"
             type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
             required
           />
         </label>
-        <label className="col form-label">
+        <label className="col-span-12 sm:col-span-6 lg:col-span-3 hf-label">
           Through
           <input
-            className="form-control"
+            className="hf-input"
             type="date"
             value={to}
             onChange={(e) => setTo(e.target.value)}
             required
           />
         </label>
-        <div className="col">
-          <button className="btn btn-primary" disabled={loading}>
+        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+          <button className="hf-button hf-button-primary" disabled={loading}>
             {loading ? 'Loading…' : 'Apply filters'}
           </button>
         </div>
       </form>
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {result && (
         <>
-          <p className="small text-secondary">Timezone: {result.timezone}</p>
-          <section className="row g-3" aria-label="Analytics summary">
+          <p className="text-sm text-secondary">Timezone: {result.timezone}</p>
+          <section
+            className="grid grid-cols-12 gap-3 analytics-summary"
+            aria-label="Analytics summary"
+          >
             {[
               ['Created tickets', result.metrics.createdTickets, 'createdTickets'],
               ['Currently resolved', result.metrics.currentlyResolved, 'currentlyResolved'],
@@ -188,10 +188,10 @@ export function AnalyticsPage() {
                 'positiveCsatResponses',
               ],
             ].map(([label, value, definition]) => (
-              <article className="col-6 col-lg-4" key={String(definition)}>
-                <div className="card h-100 p-3">
-                  <span className="small text-secondary">{label}</span>
-                  <strong className="fs-4">{value}</strong>
+              <article className="col-span-6 lg:col-span-4" key={String(definition)}>
+                <div className="hf-card analytics-metric-card h-full p-3">
+                  <span className="text-sm text-secondary">{label}</span>
+                  <strong className="text-2xl analytics-metric-value">{value}</strong>
                   <small className="text-secondary">
                     {result.metricDefinitions[String(definition)]}
                   </small>
@@ -199,26 +199,23 @@ export function AnalyticsPage() {
               </article>
             ))}
           </section>
-          <section className="card p-3 mt-4">
-            <h2 className="h5">Daily CSAT trend</h2>
+          <section className="hf-card analytics-chart-card p-3 mt-4">
+            <h2 className="text-lg font-semibold tracking-tight">Daily CSAT trend</h2>
             {result.series.every((item) => item.csatResponses === 0) ? (
               <p>No satisfaction ratings for tickets resolved in this period.</p>
             ) : (
-              <div
-                className="d-flex align-items-end gap-2 overflow-auto"
-                style={{ minHeight: 150 }}
-              >
+              <div className="flex items-end gap-2 overflow-auto" style={{ minHeight: 150 }}>
                 {result.series.map((item) => (
                   <div
-                    className="d-flex flex-column align-items-center justify-content-end gap-1"
+                    className="flex flex-col items-center justify-end gap-1"
                     key={item.date}
                     style={{ minWidth: 52, height: 132 }}
                   >
-                    <span className="small" title={`${item.csatResponses} responses`}>
+                    <span className="text-sm" title={`${item.csatResponses} responses`}>
                       {item.csatAverageScore === null ? '—' : item.csatAverageScore.toFixed(1)}
                     </span>
                     <span
-                      className="bg-info rounded-top"
+                      className="bg-sky-500 rounded-t-xl"
                       title={`${item.csatResponses} responses; mean ${item.csatAverageScore ?? 'no data'} out of 5`}
                       style={{
                         width: 24,
@@ -230,29 +227,26 @@ export function AnalyticsPage() {
                 ))}
               </div>
             )}
-            <p className="small text-secondary mb-0">
+            <p className="text-sm text-secondary mb-0">
               Mean rating by local resolution date; each ticket contributes at most one response.
             </p>
           </section>
-          <section className="card p-3 mt-4">
-            <h2 className="h5">Daily ticket volume</h2>
+          <section className="hf-card analytics-chart-card analytics-volume p-3 mt-4">
+            <h2 className="text-lg font-semibold tracking-tight">Daily ticket volume</h2>
             {result.series.every((item) => item.created === 0 && item.resolved === 0) ? (
               <p>No ticket activity for this period.</p>
             ) : (
-              <div
-                className="d-flex align-items-end gap-2 overflow-auto"
-                style={{ minHeight: 220 }}
-              >
+              <div className="flex items-end gap-2 overflow-auto" style={{ minHeight: 220 }}>
                 {result.series.map((item) => (
                   <div
-                    className="d-flex flex-column align-items-center justify-content-end gap-1"
+                    className="flex flex-col items-center justify-end gap-1"
                     key={item.date}
                     style={{ minWidth: 42, height: 200 }}
                   >
-                    <div className="d-flex align-items-end gap-1" style={{ height: 160 }}>
+                    <div className="flex items-end gap-1" style={{ height: 160 }}>
                       <span
                         title={`${item.created} created`}
-                        className="bg-primary rounded-top"
+                        className="bg-violet-600 rounded-t-xl"
                         style={{
                           width: 12,
                           height: `${Math.max(item.created ? 4 : 0, (item.created / maximum) * 150)}px`,
@@ -260,7 +254,7 @@ export function AnalyticsPage() {
                       />
                       <span
                         title={`${item.resolved} resolved`}
-                        className="bg-success rounded-top"
+                        className="bg-emerald-600 rounded-t-xl"
                         style={{
                           width: 12,
                           height: `${Math.max(item.resolved ? 4 : 0, (item.resolved / maximum) * 150)}px`,
@@ -272,7 +266,7 @@ export function AnalyticsPage() {
                 ))}
               </div>
             )}
-            <p className="small text-secondary mb-0">
+            <p className="text-sm text-secondary mb-0">
               Blue: created · green: resolved during the local date.
             </p>
           </section>

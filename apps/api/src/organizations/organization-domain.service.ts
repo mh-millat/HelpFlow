@@ -65,6 +65,43 @@ export class OrganizationDomainService {
     return organization;
   }
 
+  async widgetSettings(organizationId: string, role: OrganizationRole) {
+    this.requireOwner(role);
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { widgetIdentityLinkingEnabled: true },
+    });
+    if (!organization) throw new NotFoundException('Organization not found.');
+    return { identityLinkingEnabled: organization.widgetIdentityLinkingEnabled };
+  }
+
+  async updateWidgetSettings(
+    organizationId: string,
+    actorUserId: string,
+    role: OrganizationRole,
+    identityLinkingEnabled: boolean,
+  ) {
+    this.requireOwner(role);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const organization = await tx.organization.update({
+        where: { id: organizationId },
+        data: { widgetIdentityLinkingEnabled: identityLinkingEnabled },
+        select: { widgetIdentityLinkingEnabled: true },
+      });
+      await tx.auditEvent.create({
+        data: {
+          organizationId,
+          actorUserId,
+          action: 'organization.widget_identity_linking_updated',
+          targetType: 'organization',
+          targetId: organizationId,
+        },
+      });
+      return organization;
+    });
+    return { identityLinkingEnabled: updated.widgetIdentityLinkingEnabled };
+  }
+
   async updateBranding(
     organizationId: string,
     actorUserId: string,

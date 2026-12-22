@@ -1,4 +1,4 @@
-﻿ALTER TABLE "ticket_replies"
+ALTER TABLE "ticket_replies"
   ADD COLUMN "client_message_id" UUID,
   ADD COLUMN "delivered_at" TIMESTAMPTZ(3),
   ADD COLUMN "read_at" TIMESTAMPTZ(3);

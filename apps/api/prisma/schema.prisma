@@ -280,6 +280,7 @@ model Organization {
   name                    String                       @db.VarChar(120)
   slug                    String                       @unique @db.VarChar(80)
   brandColor              String?                      @map("brand_color") @db.Char(7)
+  widgetIdentityLinkingEnabled Boolean                  @default(false) @map("widget_identity_linking_enabled")
   createdAt               DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt               DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt               DateTime?                    @map("deleted_at") @db.Timestamptz(3)

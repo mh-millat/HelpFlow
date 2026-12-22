@@ -162,34 +162,34 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   };
 
   return (
-    <main className="auth-layout container-fluid d-flex align-items-center justify-content-center p-3 p-md-5">
-      <section aria-labelledby="auth-title" className="auth-card panel p-4 p-md-5">
-        <Link aria-label="HelpFlow home" className="d-flex align-items-center gap-2 mb-4" href="/">
+    <main className="auth-layout w-full px-3 flex items-center justify-center p-3 md:p-5">
+      <section aria-labelledby="auth-title" className="auth-card panel p-4 md:p-5">
+        <Link aria-label="HelpFlow home" className="flex items-center gap-2 mb-4" href="/">
           <span aria-hidden="true" className="brand-mark">
             H
           </span>
           <span className="brand-name">HelpFlow</span>
         </Link>
         <p className="eyebrow mb-2">Account security</p>
-        <h1 className="h2 mb-2" id="auth-title">
+        <h1 className="text-2xl font-bold tracking-tight mb-2" id="auth-title">
           {titles[mode]}
         </h1>
         <p className="text-secondary mb-4">{descriptions[mode]}</p>
-        <form className="vstack gap-3" onSubmit={submit}>
+        <form className="flex flex-col gap-3 gap-3" onSubmit={submit}>
           {mode === 'login' && !challengeToken && (
-            <div className="border rounded-3 p-3">
-              <label className="form-label">
+            <div className="border rounded-xl p-3">
+              <label className="hf-label">
                 Organization email domain
                 <input
                   autoComplete="organization-title"
-                  className="form-control mt-1"
+                  className="hf-input mt-1"
                   onChange={(event) => setSsoDomain(event.target.value)}
                   placeholder="example.com"
                   value={ssoDomain}
                 />
               </label>
               <button
-                className="btn btn-outline-primary w-100"
+                className="hf-button hf-button-outline-primary w-full"
                 disabled={busy || !ssoDomain.trim()}
                 onClick={() => void startSso()}
                 type="button"
@@ -199,11 +199,11 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             </div>
           )}
           {mode === 'register' && (
-            <label className="form-label">
+            <label className="hf-label">
               Full name
               <input
                 autoComplete="name"
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 maxLength={120}
                 onChange={(event) => setName(event.target.value)}
                 required
@@ -212,11 +212,11 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             </label>
           )}
           {mode !== 'verify' && mode !== 'reset' && !(mode === 'login' && challengeToken) && (
-            <label className="form-label">
+            <label className="hf-label">
               Email
               <input
                 autoComplete="email"
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 onChange={(event) => setEmail(event.target.value)}
                 required
                 type="email"
@@ -225,11 +225,11 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             </label>
           )}
           {((mode === 'login' && !challengeToken) || mode === 'register' || mode === 'reset') && (
-            <label className="form-label">
+            <label className="hf-label">
               {mode === 'reset' ? 'New password' : 'Password'}
               <input
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 minLength={mode === 'login' ? 1 : 12}
                 maxLength={128}
                 onChange={(event) => setPassword(event.target.value)}
@@ -240,22 +240,22 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             </label>
           )}
           {(mode === 'verify' || mode === 'reset') && (
-            <p className="small text-secondary mb-0">
+            <p className="text-sm text-secondary mb-0">
               {linkEmail ? `Account: ${linkEmail}` : 'The link is missing its account details.'}
             </p>
           )}
           {mode === 'login' && challengeToken && !recoveryCodes.length && (
             <>
               {enrollmentRequired && !provisioningUri ? (
-                <div className="alert alert-info" role="status">
+                <div className="hf-alert hf-alert-info" role="status">
                   Your organization requires MFA. Set up an authenticator to continue.
                 </div>
               ) : (
-                <label className="form-label">
+                <label className="hf-label">
                   {enrollmentRequired ? 'Authenticator code' : 'Authenticator or recovery code'}
                   <input
                     autoComplete="one-time-code"
-                    className="form-control mt-1"
+                    className="hf-input mt-1"
                     maxLength={64}
                     onChange={(event) => setOtpCode(event.target.value)}
                     required
@@ -264,20 +264,20 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                 </label>
               )}
               {provisioningUri && (
-                <div className="alert alert-secondary small">
+                <div className="hf-alert hf-alert-secondary text-sm">
                   <p className="mb-1">Authenticator setup URI:</p>
-                  <p className="text-break mb-2">{provisioningUri}</p>
+                  <p className="break-words mb-2">{provisioningUri}</p>
                   <p className="mb-0">Manual secret: {enrollmentSecret}</p>
                 </div>
               )}
             </>
           )}
           {mode === 'login' && recoveryCodes.length > 0 && (
-            <div className="alert alert-warning" role="status">
+            <div className="hf-alert hf-alert-warning" role="status">
               <p>
                 Save these one-time recovery codes in a secure place. They cannot be shown again.
               </p>
-              <ul className="font-monospace mb-0">
+              <ul className="font-mono mb-0">
                 {recoveryCodes.map((code) => (
                   <li key={code}>{code}</li>
                 ))}
@@ -285,17 +285,17 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             </div>
           )}
           {error && (
-            <div className="alert alert-danger mb-0" role="alert">
+            <div className="hf-alert hf-alert-danger mb-0" role="alert">
               {error}
             </div>
           )}
           {message && (
-            <div className="alert alert-success mb-0" role="status">
+            <div className="hf-alert hf-alert-success mb-0" role="status">
               {message}
             </div>
           )}
           <button
-            className="btn primary-button rounded-3 py-2"
+            className="hf-button primary-button rounded-xl py-2"
             disabled={busy || ((mode === 'verify' || mode === 'reset') && (!linkEmail || !token))}
             type="submit"
           >
@@ -320,7 +320,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                               : 'Reset password'}
           </button>
         </form>
-        <div className="mt-4 d-flex flex-wrap gap-3 small">
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
           {mode !== 'login' && <Link href="/login">Sign in</Link>}
           {mode !== 'register' && <Link href="/register">Create account</Link>}
           {mode !== 'forgot' && mode !== 'verify' && mode !== 'reset' && (

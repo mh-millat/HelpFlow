@@ -13,6 +13,15 @@ describe('API environment validation', () => {
     expect(environment.API_PORT).toBe(4100);
   });
 
+  it('accepts the local email sink directory setting', () => {
+    const environment = parseApiEnvironment({
+      DATABASE_URL: 'postgresql://user:password@localhost:5432/helpflow',
+      REDIS_URL: 'redis://localhost:6379',
+      EMAIL_SINK_DIR: '../../.local-emails',
+    });
+    expect(environment.EMAIL_SINK_DIR).toBe('../../.local-emails');
+  });
+
   it('rejects missing required service configuration without printing values', () => {
     expect(() => parseApiEnvironment({})).toThrow('DATABASE_URL, REDIS_URL');
   });

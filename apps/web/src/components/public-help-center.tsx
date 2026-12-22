@@ -101,25 +101,25 @@ export function PublicHelpCenter({
 
   return (
     <main className="container py-4 py-lg-5" style={{ maxWidth: 960 }}>
-      <header className="text-center mb-4 mb-lg-5">
-        <Link className="small text-decoration-none" href="/">
+      <header className="text-center mb-4 lg:mb-5">
+        <Link className="text-sm no-underline" href="/">
           HelpFlow
         </Link>
         <p className="eyebrow mt-3 mb-1">Help center</p>
-        <h1 className="display-5 fw-semibold">{organizationName}</h1>
+        <h1 className="text-4xl font-semibold tracking-tight font-semibold">{organizationName}</h1>
         <p className="text-secondary">Browse answers and guides from the support team.</p>
         <form
-          className="row g-2 justify-content-center mt-3"
+          className="grid grid-cols-12 gap-2 justify-center mt-3"
           onSubmit={(event) => {
             event.preventDefault();
             void load();
           }}
         >
-          <label className="visually-hidden" htmlFor="help-search">
+          <label className="sr-only" htmlFor="help-search">
             Search help articles
           </label>
           <input
-            className="form-control form-control-lg"
+            className="hf-input-lg"
             id="help-search"
             maxLength={180}
             onChange={(event) => setQuery(event.target.value)}
@@ -128,11 +128,11 @@ export function PublicHelpCenter({
             value={query}
           />
         </form>
-        <label className="small text-secondary mt-3">
+        <label className="text-sm text-secondary mt-3">
           Sort by{' '}
           <select
             aria-label="Sort articles"
-            className="form-select form-select-sm d-inline-block ms-2"
+            className="hf-select-sm inline-block ms-2"
             onChange={(event) => {
               const [field, direction] = event.target.value.split(':');
               setSortBy(field ?? 'publishedAt');
@@ -147,11 +147,11 @@ export function PublicHelpCenter({
           </select>
         </label>
         {locales.length > 1 && (
-          <label className="small text-secondary ms-3">
+          <label className="text-sm text-secondary ms-3">
             Language{' '}
             <select
               aria-label="Article language"
-              className="form-select form-select-sm d-inline-block ms-2"
+              className="hf-select-sm inline-block ms-2"
               onChange={(event) => setLocale(event.target.value)}
               style={{ width: 'auto' }}
               value={locale}
@@ -165,12 +165,9 @@ export function PublicHelpCenter({
           </label>
         )}
       </header>
-      <nav
-        aria-label="Article categories"
-        className="d-flex flex-wrap justify-content-center gap-2 mb-4"
-      >
+      <nav aria-label="Article categories" className="flex flex-wrap justify-center gap-2 mb-4">
         <button
-          className={`btn btn-sm ${category ? 'btn-outline-primary' : 'btn-primary'}`}
+          className={`hf-button hf-button-sm ${category ? 'hf-button-outline-primary' : 'hf-button-primary'}`}
           onClick={() => setCategory('')}
           type="button"
         >
@@ -178,7 +175,7 @@ export function PublicHelpCenter({
         </button>
         {categories.map((item) => (
           <button
-            className={`btn btn-sm ${category === item.slug ? 'btn-primary' : 'btn-outline-primary'}`}
+            className={`hf-button hf-button-sm ${category === item.slug ? 'hf-button-primary' : 'hf-button-outline-primary'}`}
             key={item.id}
             onClick={() => setCategory(category === item.slug ? '' : item.slug)}
             type="button"
@@ -188,7 +185,7 @@ export function PublicHelpCenter({
         ))}
         {tag && (
           <button
-            className="btn btn-sm btn-outline-secondary"
+            className="hf-button-sm hf-button-outline-secondary"
             onClick={() => setTag('')}
             type="button"
           >
@@ -197,7 +194,7 @@ export function PublicHelpCenter({
         )}
       </nav>
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert-danger" role="alert">
           {error}
         </div>
       )}
@@ -207,19 +204,21 @@ export function PublicHelpCenter({
         </p>
       ) : articles.length === 0 ? (
         <div className="panel p-4 text-center">
-          <h2 className="h5">No articles found</h2>
+          <h2 className="text-lg font-semibold tracking-tight">No articles found</h2>
           <p className="text-secondary mb-0">Try a different search or category.</p>
         </div>
       ) : (
-        <div className="row g-3">
+        <div className="grid grid-cols-12 gap-3">
           {articles.map((article) => (
-            <article className="col-12" key={article.id}>
-              <div className="panel p-3 p-md-4 h-100">
-                <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
-                  <span className="badge text-bg-light">{article.category?.name ?? 'Guide'}</span>
+            <article className="col-span-12" key={article.id}>
+              <div className="panel p-3 md:p-4 h-full">
+                <div className="flex flex-wrap gap-2 items-center mb-2">
+                  <span className="hf-badge bg-slate-100 text-slate-700">
+                    {article.category?.name ?? 'Guide'}
+                  </span>
                   {article.tags.map(({ tag: item }) => (
                     <button
-                      className="badge border-0 text-bg-secondary"
+                      className="hf-badge border-0 bg-slate-600 text-white"
                       key={item.id}
                       onClick={() => setTag(item.slug)}
                       type="button"
@@ -228,9 +227,9 @@ export function PublicHelpCenter({
                     </button>
                   ))}
                 </div>
-                <h2 className="h4">
+                <h2 className="text-xl font-semibold tracking-tight">
                   <Link
-                    className="text-decoration-none"
+                    className="no-underline"
                     href={`/help/${organizationSlug}/${article.slug}?locale=${article.locale}`}
                   >
                     {article.title}
@@ -245,7 +244,7 @@ export function PublicHelpCenter({
       {nextCursor && (
         <div className="text-center mt-4">
           <button
-            className="btn btn-outline-primary"
+            className="hf-button-outline-primary"
             disabled={loading}
             onClick={() => void load(nextCursor, true)}
             type="button"

@@ -1,4 +1,7 @@
 import type { NextConfig } from 'next';
+import { parseWebEnvironment } from './src/config/environment';
+
+parseWebEnvironment(process.env);
 
 const nextConfig: NextConfig = {
   sassOptions: {

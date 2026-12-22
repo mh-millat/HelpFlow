@@ -5,9 +5,9 @@ export default function NotFound() {
     <main className="container py-5">
       <div className="panel mx-auto p-4" style={{ maxWidth: 640 }}>
         <p className="eyebrow">404</p>
-        <h1 className="h3">This page was not found</h1>
+        <h1 className="text-xl font-semibold tracking-tight">This page was not found</h1>
         <p className="text-secondary">The requested HelpFlow page does not exist.</p>
-        <Link className="btn primary-button" href="/">
+        <Link className="hf-button primary-button" href="/">
           Return to workspace
         </Link>
       </div>

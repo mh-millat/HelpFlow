@@ -29,6 +29,7 @@ import { AutomationService } from '../automation/automation.service';
 import { SlaService } from '../sla/sla.service';
 import { TeamsService } from '../teams/teams.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 const ticketInclude = {
   customer: { select: { id: true, name: true, company: true, contacts: true } },
@@ -68,6 +69,7 @@ export class TicketsService {
     @Optional() private readonly sla?: SlaService,
     @Optional() private readonly teams?: TeamsService,
     @Optional() private readonly webhooks?: WebhooksService,
+    @Optional() private readonly realtime?: RealtimeGateway,
   ) {}
 
   async list(organizationId: string, userId: string, role: TicketRole, query: ListTicketsQueryDto) {
@@ -978,6 +980,13 @@ export class TicketsService {
         createdReplyId,
         input.mentionUserIds,
       );
+    if (createdReplyId) {
+      const createdReply = await this.prisma.ticketReply.findUnique({
+        where: { id: createdReplyId },
+        select: { id: true, visibility: true, createdAt: true },
+      });
+      if (createdReply) this.realtime?.publishReply(organizationId, ticketId, createdReply);
+    }
     return this.get(
       organizationId,
       actorUserId,

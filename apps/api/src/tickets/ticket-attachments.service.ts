@@ -205,7 +205,6 @@ export class TicketAttachmentsService {
           Key: quarantineKey,
           Body: file.buffer,
           ContentType: checked.mediaType,
-          ServerSideEncryption: 'AES256',
           Metadata: { organizationid: organizationId, sha256: digest },
         }),
       );
@@ -222,7 +221,6 @@ export class TicketAttachmentsService {
           ContentType: checked.mediaType,
           MetadataDirective: 'REPLACE',
           Metadata: { organizationid: organizationId, sha256: digest, scanned: 'clean' },
-          ServerSideEncryption: 'AES256',
         }),
       );
       await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: quarantineKey }));

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -84,18 +83,18 @@ function PermissionPicker({
   onChange: (permissions: Permission[]) => void;
 }) {
   return (
-    <fieldset className="border rounded-3 p-3">
-      <legend className="float-none w-auto px-2 fs-6">Additional permissions</legend>
-      <p className="small text-secondary">
+    <fieldset className="border rounded-xl p-3">
+      <legend className="float-none w-auto px-2 text-base">Additional permissions</legend>
+      <p className="text-sm text-secondary">
         These permissions add to the member’s built-in role. Ownership transfer is always
         Owner-only.
       </p>
-      <div className="row g-2">
+      <div className="grid grid-cols-12 gap-2">
         {permissionOptions.map(([permission, label]) => (
-          <label className="col-12 col-sm-6 col-lg-4 form-check" key={permission}>
+          <label className="col-span-12 sm:col-span-6 lg:col-span-4 hf-check" key={permission}>
             <input
               checked={selected.includes(permission)}
-              className="form-check-input ms-0 me-2"
+              className="hf-check-input ms-0 me-2"
               id={`${id}-${permission}`}
               onChange={(event) =>
                 onChange(
@@ -106,7 +105,7 @@ function PermissionPicker({
               }
               type="checkbox"
             />
-            <span className="form-check-label">{label}</span>
+            <span className="hf-check-label">{label}</span>
           </label>
         ))}
       </div>
@@ -197,19 +196,16 @@ export default function CustomRolesPage() {
 
   return (
     <main className="container py-4" style={{ maxWidth: 1120 }}>
-      <nav aria-label="Page navigation" className="mb-3">
-        <Link href="/workspace">Back to workspace</Link>
-      </nav>
-      <h1 className="h2">Custom organization roles</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Custom organization roles</h1>
       <p className="text-secondary">
         Owners can add permission bundles to staff members. The member keeps their built-in role;
         built-in permissions are never removed, and ownership transfer cannot be delegated.
       </p>
       {organizations.length > 1 && (
-        <label className="form-label" htmlFor="role-organization">
+        <label className="hf-label" htmlFor="role-organization">
           Organization
           <select
-            className="form-select mt-1"
+            className="hf-select mt-1"
             id="role-organization"
             onChange={(event) => setOrganizationId(event.target.value)}
             value={organizationId}
@@ -223,27 +219,29 @@ export default function CustomRolesPage() {
         </label>
       )}
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="hf-alert hf-alert-danger" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-success" role="status">
+        <div className="hf-alert hf-alert-success" role="status">
           {notice}
         </div>
       )}
       {loading || (organizationId !== '' && loadedOrganizationId !== organizationId) ? (
         <p role="status">Loading custom roles…</p>
       ) : organizations.length === 0 ? (
-        <div className="alert alert-info">Only an organization Owner can manage custom roles.</div>
+        <div className="hf-alert hf-alert-info">
+          Only an organization Owner can manage custom roles.
+        </div>
       ) : (
-        <div className="vstack gap-4 mt-4">
-          <section aria-labelledby="create-role-heading" className="panel p-3 p-lg-4">
-            <h2 className="h4" id="create-role-heading">
+        <div className="flex flex-col gap-3 gap-4 mt-4">
+          <section aria-labelledby="create-role-heading" className="panel p-3 lg:p-4">
+            <h2 className="text-xl font-semibold tracking-tight" id="create-role-heading">
               Create permission bundle
             </h2>
             <form
-              className="vstack gap-3"
+              className="flex flex-col gap-3 gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void perform('Custom role created.', async () => {
@@ -256,10 +254,10 @@ export default function CustomRolesPage() {
                 });
               }}
             >
-              <label className="form-label">
+              <label className="hf-label">
                 Role name
                 <input
-                  className="form-control mt-1"
+                  className="hf-input mt-1"
                   maxLength={60}
                   onChange={(event) => setName(event.target.value)}
                   required
@@ -267,25 +265,29 @@ export default function CustomRolesPage() {
                 />
               </label>
               <PermissionPicker id="create-role" onChange={setPermissions} selected={permissions} />
-              <button className="btn btn-primary align-self-start" disabled={busy} type="submit">
+              <button
+                className="hf-button hf-button-primary self-start"
+                disabled={busy}
+                type="submit"
+              >
                 Create role
               </button>
             </form>
           </section>
 
-          <section aria-labelledby="existing-roles-heading" className="panel p-3 p-lg-4">
-            <h2 className="h4" id="existing-roles-heading">
+          <section aria-labelledby="existing-roles-heading" className="panel p-3 lg:p-4">
+            <h2 className="text-xl font-semibold tracking-tight" id="existing-roles-heading">
               Permission bundles
             </h2>
             {roles.length === 0 ? (
               <p className="text-secondary">No custom permission bundles have been created.</p>
             ) : (
-              <div className="vstack gap-3">
+              <div className="flex flex-col gap-3 gap-3">
                 {roles.map((role) => (
-                  <article className="border rounded-3 p-3" key={role.id}>
+                  <article className="border rounded-xl p-3" key={role.id}>
                     {editingId === role.id ? (
                       <form
-                        className="vstack gap-3"
+                        className="flex flex-col gap-3 gap-3"
                         onSubmit={(event) => {
                           event.preventDefault();
                           void perform('Custom role updated.', async () => {
@@ -303,10 +305,10 @@ export default function CustomRolesPage() {
                           });
                         }}
                       >
-                        <label className="form-label">
+                        <label className="hf-label">
                           Role name
                           <input
-                            className="form-control mt-1"
+                            className="hf-input mt-1"
                             maxLength={60}
                             onChange={(event) => setEditingName(event.target.value)}
                             required
@@ -318,12 +320,16 @@ export default function CustomRolesPage() {
                           onChange={setEditingPermissions}
                           selected={editingPermissions}
                         />
-                        <div className="d-flex gap-2">
-                          <button className="btn btn-primary btn-sm" disabled={busy} type="submit">
+                        <div className="flex gap-2">
+                          <button
+                            className="hf-button hf-button-primary hf-button-sm"
+                            disabled={busy}
+                            type="submit"
+                          >
                             Save changes
                           </button>
                           <button
-                            className="btn btn-outline-secondary btn-sm"
+                            className="hf-button hf-button-outline-secondary hf-button-sm"
                             onClick={() => setEditingId('')}
                             type="button"
                           >
@@ -333,21 +339,23 @@ export default function CustomRolesPage() {
                       </form>
                     ) : (
                       <>
-                        <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <h3 className="h5 mb-1">{role.name}</h3>
-                            <p className="small text-secondary mb-2">
+                            <h3 className="text-lg font-semibold tracking-tight mb-1">
+                              {role.name}
+                            </h3>
+                            <p className="text-sm text-secondary mb-2">
                               {role.permissions.length} additional permissions
                             </p>
-                            <ul className="small mb-0">
+                            <ul className="text-sm mb-0">
                               {role.permissions.map((permission) => (
                                 <li key={permission}>{permission}</li>
                               ))}
                             </ul>
                           </div>
-                          <div className="d-flex gap-2">
+                          <div className="flex gap-2">
                             <button
-                              className="btn btn-outline-primary btn-sm"
+                              className="hf-button hf-button-outline-primary hf-button-sm"
                               disabled={busy}
                               onClick={() => {
                                 setEditingId(role.id);
@@ -359,7 +367,7 @@ export default function CustomRolesPage() {
                               Edit
                             </button>
                             <button
-                              className="btn btn-outline-danger btn-sm"
+                              className="hf-button hf-button-outline-danger hf-button-sm"
                               disabled={busy}
                               onClick={() => {
                                 if (window.confirm(`Delete “${role.name}” and remove its grants?`))
@@ -384,20 +392,20 @@ export default function CustomRolesPage() {
             )}
           </section>
 
-          <section aria-labelledby="assign-role-heading" className="panel p-3 p-lg-4">
-            <h2 className="h4" id="assign-role-heading">
+          <section aria-labelledby="assign-role-heading" className="panel p-3 lg:p-4">
+            <h2 className="text-xl font-semibold tracking-tight" id="assign-role-heading">
               Assign permission bundles
             </h2>
-            <p className="small text-secondary">
+            <p className="text-sm text-secondary">
               Built-in Owner and Customer memberships cannot receive custom roles.
             </p>
             {members.filter((member) => !['OWNER', 'CUSTOMER'].includes(member.role)).length ===
             0 ? (
               <p className="text-secondary">No eligible staff memberships are available.</p>
             ) : (
-              <div className="table-responsive">
-                <table className="table align-middle">
-                  <caption className="visually-hidden">
+              <div className="hf-table-responsive">
+                <table className="hf-table align-middle">
+                  <caption className="sr-only">
                     Staff members and additive permission bundles
                   </caption>
                   <thead>
@@ -414,17 +422,17 @@ export default function CustomRolesPage() {
                         <tr key={member.id}>
                           <td>
                             {member.user.name}
-                            <span className="d-block small text-secondary">
+                            <span className="block text-sm text-secondary">
                               {member.user.email}
                             </span>
                           </td>
                           <td>{member.role}</td>
                           <td>
-                            <label className="visually-hidden" htmlFor={`assignment-${member.id}`}>
+                            <label className="sr-only" htmlFor={`assignment-${member.id}`}>
                               Additional permission bundle for {member.user.email}
                             </label>
                             <select
-                              className="form-select form-select-sm"
+                              className="hf-select-sm"
                               disabled={busy}
                               id={`assignment-${member.id}`}
                               onChange={(event) =>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
 import { downloadTicketAttachment, uploadTicketAttachment } from './attachment-actions';
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -227,13 +228,13 @@ export function CustomersPage() {
   if (organization?.role === 'CUSTOMER') return <CustomerSelfPage organizations={organizations} />;
 
   return (
-    <div className="app-shell min-vh-100 d-flex flex-column flex-md-row">
-      <aside className="sidebar d-flex flex-column p-3 p-lg-4">
-        <Link className="d-flex align-items-center gap-2 mb-4" href="/workspace">
+    <div className="app-shell min-h-screen flex flex-col md:flex-row">
+      <aside className="sidebar flex flex-col p-3 lg:p-4">
+        <Link className="flex items-center gap-2 mb-4" href="/workspace">
           <span className="brand-mark">H</span>
           <span className="brand-name">HelpFlow</span>
         </Link>
-        <nav aria-label="Workspace" className="sidebar-nav d-grid gap-2">
+        <nav aria-label="Workspace" className="sidebar-nav grid gap-2">
           <Link className="sidebar-link p-2" href="/workspace">
             Workspace
           </Link>
@@ -245,16 +246,16 @@ export function CustomersPage() {
           </Link>
         </nav>
       </aside>
-      <main className="main-content flex-grow-1 p-3 p-lg-5">
-        <header className="topbar d-flex flex-wrap align-items-center justify-content-between gap-3 rounded-4 px-3 px-lg-4 py-3">
+      <main className="main-content grow p-3 lg:p-5">
+        <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4 py-3">
           <div>
             <p className="eyebrow mb-1">Organization workspace</p>
             <h1 className="page-title mb-0">Customers</h1>
           </div>
-          <label className="form-label mb-0">
+          <label className="hf-label mb-0">
             Organization
             <select
-              className="form-select mt-1"
+              className="hf-select mt-1"
               onChange={(event) => setOrganizationId(event.target.value)}
               value={organizationId}
             >
@@ -265,37 +266,37 @@ export function CustomersPage() {
               ))}
             </select>
           </label>
-          <Link className="btn btn-outline-secondary" href="/workspace">
+          <Link className="hf-button hf-button-outline-secondary" href="/workspace">
             Back to workspace
           </Link>
         </header>
         {error && (
-          <div className="alert alert-danger mt-3" role="alert">
+          <div className="hf-alert hf-alert-danger mt-3" role="alert">
             {error}
           </div>
         )}
         {notice && (
-          <div className="alert alert-success mt-3" role="status">
+          <div className="hf-alert hf-alert-success mt-3" role="status">
             {notice}
           </div>
         )}
         {!canRead && organization && (
-          <div className="alert alert-info mt-3" role="status">
+          <div className="hf-alert hf-alert-info mt-3" role="status">
             Customer directory access is limited to Owner, Admin, and Viewer roles. Supervisor and
             Agent access will be scoped to assigned resources when assignment models are available.
           </div>
         )}
         {canRead && (
-          <section className="row g-3 mt-1">
-            <div className="col-12 col-xl-5">
-              <section className="panel p-3 p-lg-4" aria-labelledby="directory-title">
-                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                  <h2 className="h4 mb-0" id="directory-title">
+          <section className="grid grid-cols-12 gap-3 mt-1">
+            <div className="col-span-12 xl:col-span-5">
+              <section className="panel p-3 lg:p-4" aria-labelledby="directory-title">
+                <div className="flex flex-wrap justify-between items-center gap-2">
+                  <h2 className="text-xl font-semibold tracking-tight mb-0" id="directory-title">
                     Customer directory
                   </h2>
                   {canCreate && (
                     <button
-                      className="btn primary-button"
+                      className="hf-button primary-button"
                       onClick={() => {
                         setSelected(null);
                         setEditing(true);
@@ -307,18 +308,18 @@ export function CustomersPage() {
                   )}
                 </div>
                 <form
-                  className="row g-2 mt-2"
+                  className="grid grid-cols-12 gap-2 mt-2"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void loadCustomers(true, null, true);
                   }}
                 >
-                  <label className="col-12 visually-hidden" htmlFor="customer-search">
+                  <label className="col-span-12 sr-only" htmlFor="customer-search">
                     Search customers
                   </label>
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <input
-                      className="form-control"
+                      className="hf-input"
                       id="customer-search"
                       maxLength={120}
                       onChange={(event) => setQuery(event.target.value)}
@@ -326,11 +327,11 @@ export function CustomersPage() {
                       value={query}
                     />
                   </div>
-                  <label className="col-md-4">
-                    <span className="visually-hidden">Contact type filter</span>
+                  <label className="md:col-span-4">
+                    <span className="sr-only">Contact type filter</span>
                     <select
                       aria-label="Contact type filter"
-                      className="form-select"
+                      className="hf-select"
                       onChange={(event) => setContactKind(event.target.value)}
                       value={contactKind}
                     >
@@ -339,12 +340,12 @@ export function CustomersPage() {
                       <option value="PHONE">Phone</option>
                     </select>
                   </label>
-                  <div className="col-md-5">
-                    <label className="visually-hidden" htmlFor="contact-filter">
+                  <div className="md:col-span-5">
+                    <label className="sr-only" htmlFor="contact-filter">
                       Contact contains
                     </label>
                     <input
-                      className="form-control"
+                      className="hf-input"
                       id="contact-filter"
                       maxLength={320}
                       onChange={(event) => setContactValue(event.target.value)}
@@ -352,9 +353,9 @@ export function CustomersPage() {
                       value={contactValue}
                     />
                   </div>
-                  <div className="col-md-3">
+                  <div className="md:col-span-3">
                     <button
-                      className="btn btn-outline-primary w-100"
+                      className="hf-button hf-button-outline-primary w-full"
                       disabled={loading}
                       type="submit"
                     >
@@ -371,16 +372,16 @@ export function CustomersPage() {
                     No customers match this search. Add a customer to start a profile.
                   </p>
                 ) : (
-                  <ul className="list-group list-group-flush mt-3">
+                  <ul className="hf-list-flush mt-3">
                     {customers.map((customer) => (
-                      <li key={customer.id} className="list-group-item px-0">
+                      <li key={customer.id} className="hf-list-item px-0">
                         <button
-                          className={`btn text-start w-100 ${selected?.id === customer.id ? 'bg-light' : ''}`}
+                          className={`hf-button text-left w-full ${selected?.id === customer.id ? 'bg-slate-50' : ''}`}
                           onClick={() => void selectCustomer(customer)}
                           type="button"
                         >
-                          <span className="d-block fw-semibold">{customer.name}</span>
-                          <span className="small text-secondary">
+                          <span className="block font-semibold">{customer.name}</span>
+                          <span className="text-sm text-secondary">
                             {customer.company ||
                               customer.contacts[0]?.value ||
                               'No company or contact'}
@@ -392,7 +393,7 @@ export function CustomersPage() {
                 )}
                 {nextCursor && (
                   <button
-                    className="btn btn-outline-secondary mt-3"
+                    className="hf-button hf-button-outline-secondary mt-3"
                     disabled={loading}
                     onClick={() => {
                       void loadCustomers(false, nextCursor);
@@ -404,9 +405,9 @@ export function CustomersPage() {
                 )}
               </section>
             </div>
-            <div className="col-12 col-xl-7">
-              <section className="panel p-3 p-lg-4" aria-labelledby="detail-title">
-                <h2 className="h4" id="detail-title">
+            <div className="col-span-12 xl:col-span-7">
+              <section className="panel p-3 lg:p-4" aria-labelledby="detail-title">
+                <h2 className="text-xl font-semibold tracking-tight" id="detail-title">
                   {editing
                     ? selected
                       ? 'Edit customer'
@@ -414,11 +415,14 @@ export function CustomersPage() {
                     : (selected?.name ?? 'Customer profile')}
                 </h2>
                 {editing && (
-                  <form className="row g-3" onSubmit={(event) => void saveCustomer(event)}>
-                    <label className="col-md-6 form-label">
+                  <form
+                    className="grid grid-cols-12 gap-3"
+                    onSubmit={(event) => void saveCustomer(event)}
+                  >
+                    <label className="md:col-span-6 hf-label">
                       Full name
                       <input
-                        className="form-control mt-1"
+                        className="hf-input mt-1"
                         maxLength={120}
                         minLength={1}
                         name="name"
@@ -426,19 +430,19 @@ export function CustomersPage() {
                         defaultValue={selected?.name ?? ''}
                       />
                     </label>
-                    <label className="col-md-6 form-label">
+                    <label className="md:col-span-6 hf-label">
                       Company
                       <input
-                        className="form-control mt-1"
+                        className="hf-input mt-1"
                         maxLength={160}
                         name="company"
                         defaultValue={selected?.company ?? ''}
                       />
                     </label>
-                    <label className="col-md-6 form-label">
+                    <label className="md:col-span-6 hf-label">
                       Email addresses
                       <input
-                        className="form-control mt-1"
+                        className="hf-input mt-1"
                         name="email"
                         placeholder="Separate multiple with commas"
                         defaultValue={
@@ -449,10 +453,10 @@ export function CustomersPage() {
                         }
                       />
                     </label>
-                    <label className="col-md-6 form-label">
+                    <label className="md:col-span-6 hf-label">
                       Phone numbers
                       <input
-                        className="form-control mt-1"
+                        className="hf-input mt-1"
                         name="phone"
                         placeholder="Separate multiple with commas"
                         defaultValue={
@@ -463,31 +467,31 @@ export function CustomersPage() {
                         }
                       />
                     </label>
-                    <label className="col-12 form-label">
+                    <label className="col-span-12 hf-label">
                       Tags
                       <input
-                        className="form-control mt-1"
+                        className="hf-input mt-1"
                         name="tags"
                         placeholder="Separate tags with commas"
                         defaultValue={selected?.tags.join(', ') ?? ''}
                       />
                     </label>
-                    <label className="col-12 form-label">
+                    <label className="col-span-12 hf-label">
                       Internal notes
                       <textarea
-                        className="form-control mt-1"
+                        className="hf-input mt-1"
                         maxLength={4000}
                         name="notes"
                         rows={4}
                         defaultValue={selected?.notes ?? ''}
                       />
                     </label>
-                    <div className="col-12 d-flex gap-2">
-                      <button className="btn primary-button" disabled={busy} type="submit">
+                    <div className="col-span-12 flex gap-2">
+                      <button className="hf-button primary-button" disabled={busy} type="submit">
                         {busy ? 'Saving…' : 'Save customer'}
                       </button>
                       <button
-                        className="btn btn-outline-secondary"
+                        className="hf-button hf-button-outline-secondary"
                         onClick={() => setEditing(false)}
                         type="button"
                       >
@@ -508,7 +512,9 @@ export function CustomersPage() {
                       {selected.company || 'No company'} · Updated{' '}
                       {new Date(selected.updatedAt).toLocaleString()}
                     </p>
-                    <h3 className="h6 mt-4">Contact information</h3>
+                    <h3 className="text-base font-semibold tracking-tight mt-4">
+                      Contact information
+                    </h3>
                     {selected.contacts.length ? (
                       <ul>
                         {selected.contacts.map((contact) => (
@@ -519,7 +525,7 @@ export function CustomersPage() {
                               <a href={`tel:${contact.value}`}>{contact.value}</a>
                             )}{' '}
                             {contact.isPrimary && (
-                              <span className="badge text-bg-light">Primary</span>
+                              <span className="hf-badge bg-slate-100 text-slate-700">Primary</span>
                             )}
                           </li>
                         ))}
@@ -530,21 +536,21 @@ export function CustomersPage() {
                     {selected.tags.length > 0 && (
                       <p>
                         {selected.tags.map((tag) => (
-                          <span className="badge text-bg-light me-1" key={tag}>
+                          <span className="hf-badge bg-slate-100 text-slate-700 me-1" key={tag}>
                             {tag}
                           </span>
                         ))}
                       </p>
                     )}
-                    <h3 className="h6 mt-4">Internal notes</h3>
+                    <h3 className="text-base font-semibold tracking-tight mt-4">Internal notes</h3>
                     <p className="text-secondary">{selected.notes || 'No internal notes.'}</p>
-                    <h3 className="h6 mt-4">Support history</h3>
+                    <h3 className="text-base font-semibold tracking-tight mt-4">Support history</h3>
                     {events.length ? (
-                      <ol className="list-group list-group-flush">
+                      <ol className="hf-list-flush">
                         {events.map((item) => (
-                          <li className="list-group-item px-0" key={item.id}>
-                            <span className="fw-semibold">{item.summary}</span>
-                            <span className="d-block small text-secondary">
+                          <li className="hf-list-item px-0" key={item.id}>
+                            <span className="font-semibold">{item.summary}</span>
+                            <span className="block text-sm text-secondary">
                               {new Date(item.occurredAt).toLocaleString()}
                             </span>
                           </li>
@@ -556,10 +562,10 @@ export function CustomersPage() {
                         will appear here when those support records are available.
                       </p>
                     )}
-                    <div className="d-flex flex-wrap gap-2 mt-4">
+                    <div className="flex flex-wrap gap-2 mt-4">
                       {canUpdate && (
                         <button
-                          className="btn btn-outline-primary"
+                          className="hf-button hf-button-outline-primary"
                           onClick={() => setEditing(true)}
                           type="button"
                         >
@@ -568,7 +574,7 @@ export function CustomersPage() {
                       )}
                       {canDelete && (
                         <button
-                          className="btn btn-outline-danger"
+                          className="hf-button hf-button-outline-danger"
                           disabled={busy}
                           onClick={() => void deleteCustomer()}
                           type="button"
@@ -596,6 +602,10 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
   const [history, setHistory] = useState<HistoryEvent[]>([]);
   const [tickets, setTickets] = useState<PortalTicket[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<PortalTicket | null>(null);
+  const [liveConnection, setLiveConnection] = useState<{
+    ticketId: string;
+    status: 'connected' | 'disconnected';
+  } | null>(null);
   const [coBrowsingRequests, setCoBrowsingRequests] = useState<CoBrowsingConsent[]>([]);
   const [coBrowsingForTicketId, setCoBrowsingForTicketId] = useState('');
   const [suggestionQuery, setSuggestionQuery] = useState('');
@@ -645,6 +655,56 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
   }, [organizationId]);
 
   const selectedTicketId = selectedTicket?.id;
+  const liveStatus = !selectedTicketId
+    ? 'disconnected'
+    : liveConnection?.ticketId === selectedTicketId
+      ? liveConnection.status
+      : 'connecting';
+  useEffect(() => {
+    if (!organizationId || !selectedTicketId) return;
+    let activeEffect = true;
+    const socket = io(api, { withCredentials: true, transports: ['websocket'] });
+    socket.on('connect', () => {
+      if (activeEffect) setLiveConnection({ ticketId: selectedTicketId, status: 'connected' });
+      socket.emit(
+        'ticket:join',
+        { organizationId, ticketId: selectedTicketId },
+        (result: { ok: boolean }) => {
+          if (!result.ok) socket.disconnect();
+        },
+      );
+    });
+    socket.on('disconnect', () => {
+      if (activeEffect) setLiveConnection({ ticketId: selectedTicketId, status: 'disconnected' });
+    });
+    socket.on('connect_error', () => {
+      if (activeEffect) setLiveConnection({ ticketId: selectedTicketId, status: 'disconnected' });
+    });
+    socket.on(
+      'ticket:reply-created',
+      (event: { organizationId: string; ticketId: string; visibility: string }) => {
+        if (
+          !activeEffect ||
+          event.organizationId !== organizationId ||
+          event.ticketId !== selectedTicketId ||
+          event.visibility !== 'PUBLIC'
+        )
+          return;
+        void request<{ ticket: PortalTicket }>(
+          `/api/v1/organizations/${organizationId}/customers/me/tickets/${selectedTicketId}`,
+        )
+          .then(({ ticket }) => {
+            if (activeEffect) setSelectedTicket(ticket);
+          })
+          .catch(() => undefined);
+      },
+    );
+    return () => {
+      activeEffect = false;
+      socket.disconnect();
+    };
+  }, [organizationId, selectedTicketId]);
+
   useEffect(() => {
     if (!organizationId || !selectedTicketId) return;
     let active = true;
@@ -859,16 +919,16 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
 
   return (
     <main className="container py-4 py-lg-5" aria-busy={loading}>
-      <header className="topbar d-flex flex-wrap justify-content-between align-items-center gap-3 rounded-4 p-3 p-lg-4">
+      <header className="topbar flex flex-wrap justify-between items-center gap-3 rounded-2xl p-3 lg:p-4">
         <div>
           <p className="eyebrow mb-1">Customer portal</p>
           <h1 className="page-title mb-0">Your profile and support history</h1>
         </div>
         {customerOrganizations.length > 1 && (
-          <label className="form-label mb-0">
+          <label className="hf-label mb-0">
             Organization
             <select
-              className="form-select mt-1"
+              className="hf-select mt-1"
               onChange={(event) => setOrganizationId(event.target.value)}
               value={organizationId}
             >
@@ -881,60 +941,65 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
           </label>
         )}
         {activeOrganization && (
-          <Link className="btn btn-outline-primary" href={`/help/${activeOrganization.slug}`}>
+          <Link
+            className="hf-button hf-button-outline-primary"
+            href={`/help/${activeOrganization.slug}`}
+          >
             Browse help center
           </Link>
         )}
-        <Link className="btn btn-outline-secondary" href="/workspace">
+        <Link className="hf-button hf-button-outline-secondary" href="/workspace">
           Workspace
         </Link>
       </header>
       {error && !profile && !loading && (
-        <div className="alert alert-info mt-3" role="status">
+        <div className="hf-alert hf-alert-info mt-3" role="status">
           {error.includes('not been created')
             ? 'Your profile has not been set up yet. Add your contact details to begin.'
             : error}
         </div>
       )}
       {error && profile && (
-        <div className="alert alert-danger mt-3" role="alert">
+        <div className="hf-alert hf-alert-danger mt-3" role="alert">
           {error}
         </div>
       )}
       {notice && (
-        <div className="alert alert-success mt-3" role="status">
+        <div className="hf-alert hf-alert-success mt-3" role="status">
           {notice}
         </div>
       )}
-      <section className="panel mx-auto mt-4 p-3 p-lg-4" style={{ maxWidth: 760 }}>
+      <section className="panel mx-auto mt-4 p-3 lg:p-4" style={{ maxWidth: 760 }}>
         {loading ? (
           <p role="status">Loading your profile…</p>
         ) : editing || !profile ? (
-          <form className="row g-3" onSubmit={(event) => void save(event)}>
-            <h2 className="h4">{profile ? 'Edit your profile' : 'Set up your profile'}</h2>
-            <label className="col-md-6 form-label">
+          <form className="grid grid-cols-12 gap-3" onSubmit={(event) => void save(event)}>
+            <h2 className="text-xl font-semibold tracking-tight">
+              {profile ? 'Edit your profile' : 'Set up your profile'}
+            </h2>
+            <label className="md:col-span-6 hf-label">
               Name
               <input
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 maxLength={120}
                 name="name"
                 required
                 defaultValue={profile?.name ?? ''}
               />
             </label>
-            <label className="col-md-6 form-label">
+            <label className="md:col-span-6 hf-label">
               Company
               <input
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 maxLength={160}
                 name="company"
                 defaultValue={profile?.company ?? ''}
               />
             </label>
-            <label className="col-md-6 form-label">
+            <label className="md:col-span-6 hf-label">
               Email addresses
               <input
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 name="email"
                 defaultValue={
                   profile?.contacts
@@ -944,10 +1009,10 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                 }
               />
             </label>
-            <label className="col-md-6 form-label">
+            <label className="md:col-span-6 hf-label">
               Phone numbers
               <input
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 name="phone"
                 defaultValue={
                   profile?.contacts
@@ -957,13 +1022,13 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                 }
               />
             </label>
-            <div className="col-12 d-flex gap-2">
-              <button className="btn primary-button" disabled={busy} type="submit">
+            <div className="col-span-12 flex gap-2">
+              <button className="hf-button primary-button" disabled={busy} type="submit">
                 {busy ? 'Saving…' : 'Save profile'}
               </button>
               {profile && (
                 <button
-                  className="btn btn-outline-secondary"
+                  className="hf-button hf-button-outline-secondary"
                   onClick={() => setEditing(false)}
                   type="button"
                 >
@@ -974,20 +1039,20 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
           </form>
         ) : (
           <>
-            <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div className="flex flex-wrap justify-between items-start gap-2">
               <div>
-                <h2 className="h4">{profile.name}</h2>
+                <h2 className="text-xl font-semibold tracking-tight">{profile.name}</h2>
                 <p className="text-secondary">{profile.company || 'No company added'}</p>
               </div>
               <button
-                className="btn btn-outline-primary"
+                className="hf-button hf-button-outline-primary"
                 onClick={() => setEditing(true)}
                 type="button"
               >
                 Edit profile
               </button>
             </div>
-            <h3 className="h6">Contact information</h3>
+            <h3 className="text-base font-semibold tracking-tight">Contact information</h3>
             {profile.contacts.length ? (
               <ul>
                 {profile.contacts.map((contact) => (
@@ -997,13 +1062,13 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
             ) : (
               <p className="text-secondary">No contact details added.</p>
             )}
-            <h3 className="h6 mt-4">Support history</h3>
+            <h3 className="text-base font-semibold tracking-tight mt-4">Support history</h3>
             {history.length ? (
-              <ol className="list-group list-group-flush">
+              <ol className="hf-list-flush">
                 {history.map((event) => (
-                  <li className="list-group-item px-0" key={event.id}>
+                  <li className="hf-list-item px-0" key={event.id}>
                     {event.summary}
-                    <span className="d-block small text-secondary">
+                    <span className="block text-sm text-secondary">
                       {new Date(event.occurredAt).toLocaleString()}
                     </span>
                   </li>
@@ -1017,18 +1082,18 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
       </section>
       {profile && !loading && (
         <section
-          className="panel mx-auto mt-4 p-3 p-lg-4"
+          className="panel mx-auto mt-4 p-3 lg:p-4"
           style={{ maxWidth: 760 }}
           aria-labelledby="my-tickets-heading"
         >
-          <h2 className="h4" id="my-tickets-heading">
+          <h2 className="text-xl font-semibold tracking-tight" id="my-tickets-heading">
             Your support requests
           </h2>
-          <form className="row g-2" onSubmit={(event) => void submitTicket(event)}>
-            <label className="col-12 form-label">
+          <form className="grid grid-cols-12 gap-2" onSubmit={(event) => void submitTicket(event)}>
+            <label className="col-span-12 hf-label">
               Subject
               <input
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 maxLength={180}
                 minLength={3}
                 name="title"
@@ -1041,24 +1106,27 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
               suggestionsFor === suggestionQuery.trim() &&
               suggestionsOrganizationId === activeOrganization?.id &&
               activeOrganization && (
-                <div className="col-12 rounded-3 bg-light p-3" aria-label="Suggested help articles">
-                  <p className="small fw-semibold mb-2">These articles may help</p>
-                  <ul className="list-unstyled mb-0">
+                <div
+                  className="col-span-12 rounded-xl bg-slate-50 p-3"
+                  aria-label="Suggested help articles"
+                >
+                  <p className="text-sm font-semibold mb-2">These articles may help</p>
+                  <ul className="list-none p-0 mb-0">
                     {suggestions.map((article) => (
                       <li key={article.id}>
                         <Link href={`/help/${activeOrganization.slug}/${article.slug}`}>
                           {article.title}
                         </Link>
-                        <span className="d-block small text-secondary">{article.summary}</span>
+                        <span className="block text-sm text-secondary">{article.summary}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
-            <label className="col-12 form-label">
+            <label className="col-span-12 hf-label">
               How can we help?
               <textarea
-                className="form-control mt-1"
+                className="hf-input mt-1"
                 maxLength={8000}
                 minLength={5}
                 name="description"
@@ -1066,8 +1134,8 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                 rows={3}
               />
             </label>
-            <div className="col-12">
-              <button className="btn primary-button" disabled={busy} type="submit">
+            <div className="col-span-12">
+              <button className="hf-button primary-button" disabled={busy} type="submit">
                 Submit support request
               </button>
             </div>
@@ -1075,16 +1143,16 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
           {tickets.length === 0 ? (
             <p className="mt-3 text-secondary">You have not submitted a support request yet.</p>
           ) : (
-            <ul className="list-group list-group-flush mt-3">
+            <ul className="hf-list-flush mt-3">
               {tickets.map((ticket) => (
-                <li className="list-group-item px-0" key={ticket.id}>
+                <li className="hf-list-item px-0" key={ticket.id}>
                   <button
-                    className="btn text-start w-100"
+                    className="hf-button text-left w-full"
                     onClick={() => setSelectedTicket(ticket)}
                     type="button"
                   >
                     <strong>{ticket.title}</strong>
-                    <span className="d-block small text-secondary">
+                    <span className="block text-sm text-secondary">
                       {ticket.status} · Updated {new Date(ticket.updatedAt).toLocaleString()}
                     </span>
                   </button>
@@ -1093,23 +1161,32 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
             </ul>
           )}
           {selectedTicket && (
-            <article className="border rounded-3 p-3 mt-3">
-              <h3 className="h5">{selectedTicket.title}</h3>
+            <article className="border rounded-xl p-3 mt-3">
+              <h3 className="text-lg font-semibold tracking-tight">{selectedTicket.title}</h3>
+              <p className="text-sm text-secondary" aria-live="polite" role="status">
+                {liveStatus === 'connected'
+                  ? 'Live ticket updates connected.'
+                  : liveStatus === 'connecting'
+                    ? 'Connecting to live ticket updates…'
+                    : 'Live ticket updates disconnected. Refresh your requests to see new replies.'}
+              </p>
               <p className="text-secondary">{selectedTicket.status}</p>
               {selectedTicket.status === 'RESOLVED' &&
                 (selectedTicket.satisfaction ? (
-                  <p className="alert alert-success" role="status">
+                  <p className="hf-alert hf-alert-success" role="status">
                     Your rating: {selectedTicket.satisfaction.score} out of 5. Thank you.
                   </p>
                 ) : (
                   <form
-                    className="border rounded-3 p-3 mb-3"
+                    className="border rounded-xl p-3 mb-3"
                     onSubmit={(event) => void submitSatisfaction(event)}
                   >
-                    <h4 className="h6">Rate this support experience</h4>
-                    <label className="form-label">
+                    <h4 className="text-base font-semibold tracking-tight">
+                      Rate this support experience
+                    </h4>
+                    <label className="hf-label">
                       Rating
-                      <select className="form-select" name="score" defaultValue="5">
+                      <select className="hf-select" name="score" defaultValue="5">
                         {[5, 4, 3, 2, 1].map((score) => (
                           <option key={score} value={score}>
                             {score} out of 5
@@ -1117,24 +1194,28 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                         ))}
                       </select>
                     </label>
-                    <label className="form-label w-100">
+                    <label className="hf-label w-full">
                       Optional comment
-                      <textarea className="form-control" name="comment" maxLength={500} rows={2} />
+                      <textarea className="hf-input" name="comment" maxLength={500} rows={2} />
                     </label>
-                    <button className="btn btn-outline-primary" disabled={busy} type="submit">
+                    <button
+                      className="hf-button hf-button-outline-primary"
+                      disabled={busy}
+                      type="submit"
+                    >
                       Submit rating
                     </button>
                   </form>
                 ))}
-              <div className="vstack gap-2">
+              <div className="flex flex-col gap-3 gap-2">
                 {selectedTicket.replies.map((reply) => (
-                  <div className="rounded-3 bg-light p-3" key={reply.id}>
+                  <div className="rounded-xl bg-slate-50 p-3" key={reply.id}>
                     <p className="mb-1" style={{ whiteSpace: 'pre-wrap' }}>
                       {reply.body}
                     </p>
                     {reply.attachments?.map((attachment) => (
                       <button
-                        className="btn btn-link btn-sm p-0 me-3"
+                        className="hf-button hf-button-link hf-button-sm p-0 me-3"
                         key={attachment.id}
                         onClick={() =>
                           void downloadTicketAttachment(
@@ -1153,7 +1234,7 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                         {attachment.fileName} ({Math.ceil(attachment.byteSize / 1024)} KB)
                       </button>
                     ))}
-                    <time className="small text-secondary">
+                    <time className="text-sm text-secondary">
                       {new Date(reply.createdAt).toLocaleString()}
                     </time>
                   </div>
@@ -1164,18 +1245,18 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                   .filter((item) => ['REQUESTED', 'CONSENTED'].includes(item.status))
                   .map((item) => (
                     <section
-                      className="alert alert-info mt-3"
+                      className="hf-alert hf-alert-info mt-3"
                       aria-label="Co-browsing consent request"
                       key={item.id}
                     >
                       <strong>Agent requested guided browser help</strong>
-                      <p className="small mb-2">
+                      <p className="text-sm mb-2">
                         Consent only records your choice. HelpFlow has no live browser capture
                         enabled. You can withdraw consent at any time.
                       </p>
                       {item.status === 'REQUESTED' && (
                         <button
-                          className="btn btn-primary btn-sm"
+                          className="hf-button hf-button-primary hf-button-sm"
                           disabled={busy || new Date(item.expiresAt) <= new Date()}
                           onClick={() => void respondToCoBrowsing(item.id, 'consent')}
                           type="button"
@@ -1185,7 +1266,7 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                       )}
                       {item.status === 'CONSENTED' && (
                         <button
-                          className="btn btn-outline-danger btn-sm"
+                          className="hf-button hf-button-outline-danger hf-button-sm"
                           disabled={busy}
                           onClick={() => void respondToCoBrowsing(item.id, 'withdraw')}
                           type="button"
@@ -1196,10 +1277,10 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                     </section>
                   ))}
               <form className="mt-3" onSubmit={(event) => void replyToTicket(event)}>
-                <label className="form-label w-100">
+                <label className="hf-label w-full">
                   Reply
                   <textarea
-                    className="form-control mt-1"
+                    className="hf-input mt-1"
                     maxLength={8000}
                     minLength={1}
                     name="body"
@@ -1207,19 +1288,23 @@ function CustomerSelfPage({ organizations }: { organizations: Organization[] }) 
                     rows={3}
                   />
                 </label>
-                <label className="form-label w-100">
+                <label className="hf-label w-full">
                   Attach files (PDF, PNG, JPG, JPEG, WEBP or TXT; up to 10 MiB each and 25 MiB total
                   per message)
                   <input
                     accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/png,image/jpeg,image/webp,text/plain"
-                    className="form-control"
+                    className="hf-input"
                     disabled={busy}
                     multiple
                     name="attachments"
                     type="file"
                   />
                 </label>
-                <button className="btn btn-outline-primary" disabled={busy} type="submit">
+                <button
+                  className="hf-button hf-button-outline-primary"
+                  disabled={busy}
+                  type="submit"
+                >
                   Send reply
                 </button>
               </form>

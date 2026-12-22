@@ -42,14 +42,14 @@ export function InvitationAcceptance() {
     }
   }
   return (
-    <main className="auth-layout container-fluid d-flex align-items-center justify-content-center p-3 p-md-5">
-      <section className="auth-card panel p-4 p-md-5">
-        <Link className="d-flex align-items-center gap-2 mb-4" href="/">
+    <main className="auth-layout w-full px-3 flex items-center justify-center p-3 md:p-5">
+      <section className="auth-card panel p-4 md:p-5">
+        <Link className="flex items-center gap-2 mb-4" href="/">
           <span className="brand-mark">H</span>
           <span className="brand-name">HelpFlow</span>
         </Link>
         <p className="eyebrow">Organization invitation</p>
-        <h1 className="h2">Join a workspace</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Join a workspace</h1>
         <p
           aria-live="polite"
           className={
@@ -68,9 +68,9 @@ export function InvitationAcceptance() {
               : 'The invitation link is missing its token.'}
         </p>
         {token && state !== 'done' && state !== 'error' ? (
-          <div className="d-flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
-              className="btn primary-button"
+              className="hf-button primary-button"
               disabled={state === 'busy'}
               onClick={() => void finish('accept')}
               type="button"
@@ -78,7 +78,7 @@ export function InvitationAcceptance() {
               {state === 'busy' ? 'Working…' : 'Accept invitation'}
             </button>
             <button
-              className="btn btn-outline-secondary"
+              className="hf-button-outline-secondary"
               disabled={state === 'busy'}
               onClick={() => void finish('reject')}
               type="button"
@@ -93,7 +93,7 @@ export function InvitationAcceptance() {
           </p>
         )}
         {state === 'done' && message.includes('accepted') && (
-          <Link className="btn primary-button" href="/workspace">
+          <Link className="hf-button primary-button" href="/workspace">
             Open workspace
           </Link>
         )}

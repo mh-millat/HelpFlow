@@ -19,7 +19,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${plusJakarta.className} antialiased min-h-screen flex flex-col bg-slate-50 text-slate-900`}>
+      <body
+        className={`${plusJakarta.className} antialiased min-h-screen flex flex-col bg-slate-50 text-slate-900`}
+      >
         <div className="flex-1">
           <ApplicationChrome>{children}</ApplicationChrome>
         </div>

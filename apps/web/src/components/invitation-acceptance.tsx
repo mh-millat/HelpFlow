@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 
@@ -42,10 +43,16 @@ export function InvitationAcceptance() {
     }
   }
   return (
-    <main className="auth-layout w-full px-3 flex items-center justify-center p-3 md:p-5">
+    <main className="auth-layout w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center py-6 md:py-10">
       <section className="auth-card panel p-4 md:p-5">
-        <Link className="flex items-center gap-2 mb-4" href="/">
-          <span className="brand-mark">H</span>
+        <Link className="inline-flex items-center gap-2.5 mb-4" href="/">
+          <Image
+            alt="HelpFlow"
+            className="h-7 w-7 shrink-0 rounded-md object-contain"
+            height={28}
+            src="/images/logo.png"
+            width={28}
+          />
           <span className="brand-name">HelpFlow</span>
         </Link>
         <p className="eyebrow">Organization invitation</p>

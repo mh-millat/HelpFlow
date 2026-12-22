@@ -48,4 +48,35 @@ describe('provider-independent development email sink', () => {
       }),
     ).rejects.toThrow(/not permitted in production/);
   });
+
+  it('lists only messages for the requested recipient and extracts action links', async () => {
+    directory = await mkdtemp(join(tmpdir(), 'helpflow-email-'));
+    process.env.EMAIL_SINK_DIR = directory;
+    process.env.NODE_ENV = 'test';
+    const sink = new DevelopmentEmailSink();
+    await sink.send({
+      to: 'alice@example.test',
+      subject: 'Verify your HelpFlow email',
+      text: 'Verify your email by opening: http://localhost:3000/verify-email#email=alice%40example.test&token=abc',
+      html: '<p>Verify</p>',
+    });
+    await sink.send({
+      to: 'bob@example.test',
+      subject: 'Verify your HelpFlow email',
+      text: 'Verify your email by opening: http://localhost:3000/verify-email#email=bob%40example.test&token=secret-bob',
+      html: '<p>Verify</p>',
+    });
+    const aliceEmails = await sink.listForRecipient('ALICE@example.test');
+    expect(aliceEmails).toHaveLength(1);
+    expect(aliceEmails[0]).toMatchObject({
+      to: 'alice@example.test',
+      subject: 'Verify your HelpFlow email',
+      actionUrl: 'http://localhost:3000/verify-email#email=alice%40example.test&token=abc',
+    });
+
+    process.env.NODE_ENV = 'production';
+    await expect(sink.listForRecipient('alice@example.test')).rejects.toThrow(
+      /not permitted in production/,
+    );
+  });
 });

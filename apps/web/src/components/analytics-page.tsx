@@ -90,7 +90,7 @@ export function AnalyticsPage() {
     ...(result?.series.map((item) => Math.max(item.created, item.resolved)) ?? []),
   );
   return (
-    <main className="container py-4">
+    <main className="w-full py-2">
       <h1 className="text-2xl font-bold tracking-tight">Analytics</h1>
       <p className="text-secondary">
         Ticket and SLA metrics use organization-local date boundaries. Reports are limited to 31

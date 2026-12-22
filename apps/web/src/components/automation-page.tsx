@@ -153,7 +153,7 @@ export function AutomationPage() {
     });
   }
   return (
-    <main className="container py-4">
+    <main className="w-full py-2">
       <h1 className="text-2xl font-bold tracking-tight">Automation</h1>
       <p className="text-secondary">
         Build ordered ticket workflows, preview their effects, and inspect version and execution

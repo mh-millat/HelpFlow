@@ -10,7 +10,7 @@ import {
 import { OrganizationRole } from '../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { EmailSender } from '../auth/email-sender';
+import { EmailSender, renderBrandedEmailHtml } from '../auth/email-sender';
 import { createSecret, hashSecret, normalizeEmail, safeSlug } from '../auth/security';
 
 const INVITATION_LIFETIME_DAYS = 7;
@@ -18,15 +18,6 @@ const BASIC_MEMBER_ROLES: readonly OrganizationRole[] = [
   OrganizationRole.AGENT,
   OrganizationRole.VIEWER,
 ];
-
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ??
-      character,
-  );
-}
 
 @Injectable()
 export class OrganizationsService {
@@ -157,18 +148,34 @@ export class OrganizationsService {
       },
       include: { organization: { select: { name: true } } },
     });
-    await this.audit(organizationId, actorId, 'invitation.created', invitation.id);
     const url = new URL(
       `/invitations/accept#token=${token}`,
       process.env.WEB_ORIGIN ?? 'http://localhost:3000',
     ).toString();
-    const organizationName = escapeHtml(invitation.organization.name);
-    await this.email.send({
-      to: email,
-      subject: `Invitation to join ${invitation.organization.name} on HelpFlow`,
-      text: `You were invited to ${invitation.organization.name}. Accept within ${INVITATION_LIFETIME_DAYS} days: ${url}`,
-      html: `<p>You were invited to ${organizationName} on HelpFlow.</p><p><a href="${url}">Review invitation</a> (expires in ${INVITATION_LIFETIME_DAYS} days).</p>`,
-    });
+    const roleLabel = role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
+    try {
+      await this.email.send({
+        to: email,
+        subject: `Invitation to join ${invitation.organization.name} on HelpFlow`,
+        text: `You were invited to join ${invitation.organization.name} on HelpFlow as ${roleLabel}. Sign in or create and verify your HelpFlow account using ${email}, then accept within ${INVITATION_LIFETIME_DAYS} days: ${url}`,
+        html: renderBrandedEmailHtml({
+          title: `Join ${invitation.organization.name} on HelpFlow`,
+          paragraphs: [
+            `You have been invited to join ${invitation.organization.name} as ${roleLabel}.`,
+            `Sign in or create and verify a HelpFlow account with ${email}, then review this invitation within ${INVITATION_LIFETIME_DAYS} days.`,
+          ],
+          ctaLabel: 'Review invitation',
+          ctaUrl: url,
+          footerNote: `This invitation expires in ${INVITATION_LIFETIME_DAYS} days and can only be accepted by ${email}.`,
+        }),
+      });
+    } catch (error) {
+      await this.prisma.invitation
+        .deleteMany({ where: { id: invitation.id } })
+        .catch(() => undefined);
+      throw error;
+    }
+    await this.audit(organizationId, actorId, 'invitation.created', invitation.id);
     return { invitation: { id: invitation.id, email, role, expiresAt: invitation.expiresAt } };
   }
 

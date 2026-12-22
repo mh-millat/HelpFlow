@@ -211,7 +211,7 @@ export function SlaPage() {
     }));
   }
   return (
-    <main className="container py-4">
+    <main className="w-full py-2">
       <h1 className="text-2xl font-bold tracking-tight">Routing and SLA</h1>
       <p className="text-secondary">
         Configure organization-local business hours, response targets, and review tracked tickets.

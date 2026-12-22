@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -29,14 +30,31 @@ import {
 import type { AuthenticatedRequest, AuthenticatedUser } from './auth.types';
 import { OriginGuard } from './origin.guard';
 
+const DEV_INBOX_COOKIE = 'helpflow_dev_inbox';
+
 @Controller('api/v1/auth')
 @UseGuards(OriginGuard)
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('register')
-  register(@Body() body: RegisterDto, @Req() request: Request) {
-    return this.auth.register(body, `${request.ip ?? 'unknown'}:register`);
+  async register(
+    @Body() body: RegisterDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.auth.register(body, `${request.ip ?? 'unknown'}:register`);
+    if (process.env.NODE_ENV !== 'production') {
+      const scopeToken = await this.auth.createDevInboxScope(body.email);
+      response.cookie(DEV_INBOX_COOKIE, scopeToken, {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'strict',
+        path: '/',
+        maxAge: 30 * 60 * 1000,
+      });
+    }
+    return result;
   }
 
   @Post('verify-email')
@@ -204,8 +222,44 @@ export class AuthController {
 
   @Post('forgot-password')
   @HttpCode(200)
-  forgotPassword(@Body() body: ForgotPasswordDto, @Req() request: Request) {
-    return this.auth.forgotPassword(body.email, `${request.ip ?? 'unknown'}:forgot`);
+  async forgotPassword(
+    @Body() body: ForgotPasswordDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.auth.forgotPassword(body.email, `${request.ip ?? 'unknown'}:forgot`);
+    if (process.env.NODE_ENV !== 'production') {
+      const scopeToken = await this.auth.createDevInboxScope(body.email);
+      response.cookie(DEV_INBOX_COOKIE, scopeToken, {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'strict',
+        path: '/',
+        maxAge: 30 * 60 * 1000,
+      });
+    }
+    return result;
+  }
+
+  @Get('dev-emails')
+  devEmails(@Req() request: Request) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new NotFoundException();
+    }
+    const readCookie = (name: string): string | undefined => {
+      const encoded = request.headers.cookie
+        ?.split(';')
+        .map((part) => part.trim())
+        .find((part) => part.startsWith(`${name}=`))
+        ?.slice(name.length + 1);
+      if (!encoded) return undefined;
+      try {
+        return decodeURIComponent(encoded);
+      } catch {
+        return undefined;
+      }
+    };
+    return this.auth.listDevEmails(readCookie(DEV_INBOX_COOKIE), readCookie(SESSION_COOKIE));
   }
 
   @Post('reset-password')

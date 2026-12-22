@@ -195,7 +195,7 @@ export default function CustomRolesPage() {
   }
 
   return (
-    <main className="container py-4" style={{ maxWidth: 1120 }}>
+    <main className="w-full py-2">
       <h1 className="text-2xl font-bold tracking-tight">Custom organization roles</h1>
       <p className="text-secondary">
         Owners can add permission bundles to staff members. The member keeps their built-in role;

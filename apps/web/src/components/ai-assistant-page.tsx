@@ -326,7 +326,7 @@ export function AiAssistantPage() {
   }
 
   return (
-    <main className="container py-4 py-lg-5">
+    <main className="w-full py-2">
       <header className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <p className="uppercase text-sm font-semibold text-violet-700 mb-1">

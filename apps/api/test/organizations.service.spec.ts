@@ -132,4 +132,39 @@ describe('organization membership lifecycle', () => {
     });
     expect(transaction).toHaveBeenCalledOnce();
   });
+
+  it('rolls back the invitation record and skips audit logging when email delivery fails', async () => {
+    const deleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const createAudit = vi.fn();
+    const prisma = {
+      membership: { findFirst: vi.fn().mockResolvedValue(null) },
+      invitation: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({
+          id: 'inv-fail-1',
+          organization: { name: 'Tech Support BD' },
+        }),
+        deleteMany,
+      },
+      auditEvent: { create: createAudit },
+    };
+    const redis = { consumeRateLimit: vi.fn().mockResolvedValue(true) };
+    const email = { send: vi.fn().mockRejectedValue(new Error('Provider unavailable')) };
+    const service = new OrganizationsService(prisma as never, redis as never, email as never);
+
+    await expect(
+      service.invite(
+        'owner-1',
+        OrganizationRole.OWNER,
+        'org-1',
+        new Date(),
+        'agent@example.test',
+        OrganizationRole.AGENT,
+        'ip',
+      ),
+    ).rejects.toThrow('Provider unavailable');
+
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: 'inv-fail-1' } });
+    expect(createAudit).not.toHaveBeenCalled();
+  });
 });

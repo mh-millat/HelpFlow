@@ -59,13 +59,15 @@ body {
   line-height: 1.55;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-a:hover {
-  color: var(--hf-primary);
+  a:hover {
+    color: var(--hf-primary);
+  }
 }
 
 button,
@@ -129,11 +131,13 @@ textarea {
   font-weight: 800;
 }
 
-.brand-name {
-  color: var(--hf-ink);
-  font-size: 1.18rem;
-  font-weight: 760;
-  letter-spacing: -0.045em;
+@layer components {
+  .brand-name {
+    color: var(--hf-ink);
+    font-size: 1.18rem;
+    font-weight: 760;
+    letter-spacing: -0.045em;
+  }
 }
 
 .sidebar .brand-name,
@@ -521,14 +525,16 @@ textarea {
   text-transform: uppercase;
 }
 
-.page-title,
-h1,
-h2,
-h3,
-h4,
-h5 {
-  color: var(--hf-ink);
-  letter-spacing: -0.035em;
+@layer base {
+  .page-title,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    color: var(--hf-ink);
+    letter-spacing: -0.035em;
+  }
 }
 
 .page-title {

@@ -19,12 +19,12 @@ describe.runIf(enabled)('authentication and organization database integration', 
 
   async function call(
     path: string,
-    options: { method?: string; body?: unknown; cookie?: string } = {},
+    options: { method?: string; body?: unknown; cookie?: string; ip?: string } = {},
   ) {
     const response = await fetch(`${baseUrl}/api/v1${path}`, {
       method: options.method ?? 'GET',
       headers: {
-        'x-forwarded-for': clientAddress,
+        'x-forwarded-for': options.ip ?? clientAddress,
         ...(options.method && options.method !== 'GET'
           ? { origin, 'content-type': 'application/json' }
           : {}),
@@ -58,9 +58,11 @@ describe.runIf(enabled)('authentication and organization database integration', 
   }
 
   async function createAccount(label: string) {
+    const accountIp = `127.${[...randomBytes(3)].join('.')}`;
     const email = `hf-${label}-${randomUUID()}@example.test`;
     const registration = await call('/auth/register', {
       method: 'POST',
+      ip: accountIp,
       body: { email, name: label, password },
     });
     expect(registration.response.status).toBe(201);
@@ -69,10 +71,15 @@ describe.runIf(enabled)('authentication and organization database integration', 
     const verifyData = new URLSearchParams(verifyUrl.hash.slice(1));
     const verified = await call('/auth/verify-email', {
       method: 'POST',
+      ip: accountIp,
       body: { email: verifyData.get('email'), token: verifyData.get('token') },
     });
     expect(verified.response.status).toBe(200);
-    const login = await call('/auth/login', { method: 'POST', body: { email, password } });
+    const login = await call('/auth/login', {
+      method: 'POST',
+      ip: accountIp,
+      body: { email, password },
+    });
     expect(login.response.status).toBe(200);
     const setCookie = login.response.headers.getSetCookie()[0];
     expect(setCookie).toContain('HttpOnly');
@@ -341,5 +348,207 @@ describe.runIf(enabled)('authentication and organization database integration', 
         })
       ).response.status,
     ).toBe(404);
+  });
+
+  it('scopes dev email preview to the session cookie, completes verify/login, and returns 404 in production', async () => {
+    const suffix = randomUUID();
+    const userA = `dev-preview-a-${suffix}@example.com`;
+    const userB = `dev-preview-b-${suffix}@example.com`;
+    const password = 'correct horse battery staple 2030';
+
+    const regA = await call('/auth/register', {
+      method: 'POST',
+      body: { email: userA, name: 'Dev Preview A', password },
+    });
+    expect(regA.response.status).toBe(201);
+    expect(regA.payload).toEqual({
+      message: 'If registration can proceed, a verification email has been sent.',
+    });
+    const setCookieA = regA.response.headers.get('set-cookie') ?? '';
+    expect(setCookieA).toContain('helpflow_dev_inbox=');
+    expect(setCookieA).toContain('HttpOnly');
+    const devInboxCookieA = setCookieA.split(';')[0]!;
+
+    const regB = await call('/auth/register', {
+      method: 'POST',
+      body: { email: userB, name: 'Dev Preview B', password },
+    });
+    expect(regB.response.status).toBe(201);
+
+    const unscoped = await call('/auth/dev-emails');
+    expect(unscoped.response.status).toBe(200);
+    expect(unscoped.payload).toEqual({ enabled: true, email: null, emails: [] });
+
+    const scopedA = await call('/auth/dev-emails', { cookie: devInboxCookieA });
+    expect(scopedA.response.status).toBe(200);
+    const emailsA = (
+      scopedA.payload as { email: string; emails: Array<{ to: string; actionUrl: string }> }
+    ).emails;
+    expect(emailsA.length).toBeGreaterThanOrEqual(1);
+    expect(emailsA.every((item) => item.to === userA)).toBe(true);
+    const actionUrl = new URL(emailsA[0]!.actionUrl);
+    const params = new URLSearchParams(actionUrl.hash.slice(1));
+    expect(params.get('email')).toBe(userA);
+    const token = params.get('token')!;
+    expect(token.length).toBeGreaterThan(20);
+
+    const verified = await call('/auth/verify-email', {
+      method: 'POST',
+      body: { email: userA, token },
+    });
+    expect(verified.response.status).toBe(200);
+
+    const signedIn = await call('/auth/login', {
+      method: 'POST',
+      body: { email: userA, password },
+    });
+    expect(signedIn.response.status).toBe(200);
+    expect((signedIn.payload.user as { email: string }).email).toBe(userA);
+
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const prodAttempt = await call('/auth/dev-emails', { cookie: devInboxCookieA });
+      expect(prodAttempt.response.status).toBe(404);
+    } finally {
+      process.env.NODE_ENV = previousNodeEnv;
+    }
+  });
+
+  it('delivers Agent, Supervisor, and Viewer invitations for Tech Support BD with recipient-isolated preview and role enforcement', async () => {
+    const owner = await createAccount('tech-support-bd-owner');
+    const orgRes = await call('/organizations', {
+      method: 'POST',
+      cookie: owner.cookie,
+      body: { name: 'Tech Support BD' },
+    });
+    expect(orgRes.response.status).toBe(201);
+    const organizationId = (orgRes.payload.organization as { id: string }).id;
+
+    const agent = await createAccount('bd-agent');
+    const supervisor = await createAccount('bd-supervisor');
+    const viewer = await createAccount('bd-viewer');
+
+    const rolesToInvite = [
+      { account: agent, role: 'AGENT', label: 'Agent' },
+      { account: supervisor, role: 'SUPERVISOR', label: 'Supervisor' },
+      { account: viewer, role: 'VIEWER', label: 'Viewer' },
+    ] as const;
+
+    for (const target of rolesToInvite) {
+      const inviteRes = await call(`/organizations/${organizationId}/invitations`, {
+        method: 'POST',
+        cookie: owner.cookie,
+        body: { email: target.account.email, role: target.role },
+      });
+      expect(inviteRes.response.status).toBe(201);
+      expect(inviteRes.payload.invitation).toMatchObject({
+        email: target.account.email,
+        role: target.role,
+      });
+
+      const preview = await call('/auth/dev-emails', { cookie: target.account.cookie });
+      expect(preview.response.status).toBe(200);
+      const previewEmails = (
+        preview.payload as {
+          email: string;
+          emails: Array<{ to: string; subject: string; text: string; actionUrl: string | null }>;
+        }
+      ).emails;
+      expect(previewEmails.every((item) => item.to === target.account.email)).toBe(true);
+      const inviteMail = previewEmails.find((item) =>
+        item.subject.includes('Invitation to join Tech Support BD on HelpFlow'),
+      );
+      expect(inviteMail).toBeDefined();
+      expect(inviteMail!.text).toContain(`as ${target.label}`);
+      expect(inviteMail!.text).toContain('7 days');
+      expect(inviteMail!.actionUrl).toContain('/invitations/accept#token=');
+
+      const token = new URLSearchParams(new URL(inviteMail!.actionUrl!).hash.slice(1)).get(
+        'token',
+      )!;
+
+      // Cross-account acceptance must be denied
+      const wrongRecipient = target.account === agent ? supervisor : agent;
+      const crossAccept = await call('/invitations/accept', {
+        method: 'POST',
+        cookie: wrongRecipient.cookie,
+        body: { token },
+      });
+      expect(crossAccept.response.status).toBe(403);
+
+      // Intended recipient accepts
+      const acceptRes = await call('/invitations/accept', {
+        method: 'POST',
+        cookie: target.account.cookie,
+        body: { token },
+      });
+      expect(acceptRes.response.status).toBe(201);
+      expect(acceptRes.payload).toEqual({ organizationId, role: target.role });
+
+      // Reusing accepted token must fail
+      const reuseRes = await call('/invitations/accept', {
+        method: 'POST',
+        cookie: target.account.cookie,
+        body: { token },
+      });
+      expect(reuseRes.response.status).toBe(404);
+    }
+
+    // Duplicate/existing member/invalid email checks
+    const existingMemberInvite = await call(`/organizations/${organizationId}/invitations`, {
+      method: 'POST',
+      cookie: owner.cookie,
+      body: { email: agent.email, role: 'AGENT' },
+    });
+    expect(existingMemberInvite.response.status).toBe(409);
+
+    const pendingEmail = `pending-${randomUUID()}@example.com`;
+    const firstPending = await call(`/organizations/${organizationId}/invitations`, {
+      method: 'POST',
+      cookie: owner.cookie,
+      body: { email: pendingEmail, role: 'AGENT' },
+    });
+    expect(firstPending.response.status).toBe(201);
+    const duplicatePending = await call(`/organizations/${organizationId}/invitations`, {
+      method: 'POST',
+      cookie: owner.cookie,
+      body: { email: pendingEmail, role: 'AGENT' },
+    });
+    expect(duplicatePending.response.status).toBe(409);
+
+    const invalidEmail = await call(`/organizations/${organizationId}/invitations`, {
+      method: 'POST',
+      cookie: owner.cookie,
+      body: { email: 'not-an-email', role: 'AGENT' },
+    });
+    expect(invalidEmail.response.status).toBe(400);
+
+    // Role permission enforcement on Tech Support BD
+    const agentInviteAttempt = await call(`/organizations/${organizationId}/invitations`, {
+      method: 'POST',
+      cookie: agent.cookie,
+      body: { email: 'blocked@example.com', role: 'VIEWER' },
+    });
+    expect(agentInviteAttempt.response.status).toBe(403);
+
+    const supervisorInviteAttempt = await call(`/organizations/${organizationId}/invitations`, {
+      method: 'POST',
+      cookie: supervisor.cookie,
+      body: { email: 'blocked2@example.com', role: 'VIEWER' },
+    });
+    expect(supervisorInviteAttempt.response.status).toBe(403);
+
+    const viewerMembersRead = await call(`/organizations/${organizationId}/members`, {
+      cookie: viewer.cookie,
+    });
+    expect(viewerMembersRead.response.status).toBe(200);
+
+    const viewerCreateTicketAttempt = await call(`/organizations/${organizationId}/tickets`, {
+      method: 'POST',
+      cookie: viewer.cookie,
+      body: { title: 'Viewer cannot create', description: 'Should fail', customerId: randomUUID() },
+    });
+    expect(viewerCreateTicketAttempt.response.status).toBe(403);
   });
 });

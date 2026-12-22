@@ -228,369 +228,350 @@ export function CustomersPage() {
   if (organization?.role === 'CUSTOMER') return <CustomerSelfPage organizations={organizations} />;
 
   return (
-    <div className="app-shell min-h-screen flex flex-col md:flex-row">
-      <aside className="sidebar flex flex-col p-3 lg:p-4">
-        <Link className="flex items-center gap-2 mb-4" href="/workspace">
-          <span className="brand-mark">H</span>
-          <span className="brand-name">HelpFlow</span>
+    <main className="w-full">
+      <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4 py-3">
+        <div>
+          <p className="eyebrow mb-1">Organization workspace</p>
+          <h1 className="page-title mb-0">Customers</h1>
+        </div>
+        <label className="hf-label mb-0">
+          Organization
+          <select
+            className="hf-select mt-1"
+            onChange={(event) => setOrganizationId(event.target.value)}
+            value={organizationId}
+          >
+            {organizations.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} · {item.role}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Link className="hf-button hf-button-outline-secondary" href="/workspace">
+          Back to workspace
         </Link>
-        <nav aria-label="Workspace" className="sidebar-nav grid gap-2">
-          <Link className="sidebar-link p-2" href="/workspace">
-            Workspace
-          </Link>
-          <span aria-current="page" className="sidebar-link active p-2">
-            Customers
-          </span>
-          <Link className="sidebar-link p-2" href="/knowledge">
-            Knowledge base
-          </Link>
-        </nav>
-      </aside>
-      <main className="main-content grow p-3 lg:p-5">
-        <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4 py-3">
-          <div>
-            <p className="eyebrow mb-1">Organization workspace</p>
-            <h1 className="page-title mb-0">Customers</h1>
-          </div>
-          <label className="hf-label mb-0">
-            Organization
-            <select
-              className="hf-select mt-1"
-              onChange={(event) => setOrganizationId(event.target.value)}
-              value={organizationId}
-            >
-              {organizations.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {item.role}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Link className="hf-button hf-button-outline-secondary" href="/workspace">
-            Back to workspace
-          </Link>
-        </header>
-        {error && (
-          <div className="hf-alert hf-alert-danger mt-3" role="alert">
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="hf-alert hf-alert-success mt-3" role="status">
-            {notice}
-          </div>
-        )}
-        {!canRead && organization && (
-          <div className="hf-alert hf-alert-info mt-3" role="status">
-            Customer directory access is limited to Owner, Admin, and Viewer roles. Supervisor and
-            Agent access will be scoped to assigned resources when assignment models are available.
-          </div>
-        )}
-        {canRead && (
-          <section className="grid grid-cols-12 gap-3 mt-1">
-            <div className="col-span-12 xl:col-span-5">
-              <section className="panel p-3 lg:p-4" aria-labelledby="directory-title">
-                <div className="flex flex-wrap justify-between items-center gap-2">
-                  <h2 className="text-xl font-semibold tracking-tight mb-0" id="directory-title">
-                    Customer directory
-                  </h2>
-                  {canCreate && (
-                    <button
-                      className="hf-button primary-button"
-                      onClick={() => {
-                        setSelected(null);
-                        setEditing(true);
-                      }}
-                      type="button"
-                    >
-                      Add customer
-                    </button>
-                  )}
-                </div>
-                <form
-                  className="grid grid-cols-12 gap-2 mt-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void loadCustomers(true, null, true);
-                  }}
-                >
-                  <label className="col-span-12 sr-only" htmlFor="customer-search">
-                    Search customers
-                  </label>
-                  <div className="col-span-12">
-                    <input
-                      className="hf-input"
-                      id="customer-search"
-                      maxLength={120}
-                      onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Search name, company, email or phone"
-                      value={query}
-                    />
-                  </div>
-                  <label className="md:col-span-4">
-                    <span className="sr-only">Contact type filter</span>
-                    <select
-                      aria-label="Contact type filter"
-                      className="hf-select"
-                      onChange={(event) => setContactKind(event.target.value)}
-                      value={contactKind}
-                    >
-                      <option value="">Any contact type</option>
-                      <option value="EMAIL">Email</option>
-                      <option value="PHONE">Phone</option>
-                    </select>
-                  </label>
-                  <div className="md:col-span-5">
-                    <label className="sr-only" htmlFor="contact-filter">
-                      Contact contains
-                    </label>
-                    <input
-                      className="hf-input"
-                      id="contact-filter"
-                      maxLength={320}
-                      onChange={(event) => setContactValue(event.target.value)}
-                      placeholder="Filter by contact value"
-                      value={contactValue}
-                    />
-                  </div>
-                  <div className="md:col-span-3">
-                    <button
-                      className="hf-button hf-button-outline-primary w-full"
-                      disabled={loading}
-                      type="submit"
-                    >
-                      Search
-                    </button>
-                  </div>
-                </form>
-                {loading ? (
-                  <p className="mt-3" role="status">
-                    Loading customers…
-                  </p>
-                ) : customers.length === 0 ? (
-                  <p className="mt-3 text-secondary">
-                    No customers match this search. Add a customer to start a profile.
-                  </p>
-                ) : (
-                  <ul className="hf-list-flush mt-3">
-                    {customers.map((customer) => (
-                      <li key={customer.id} className="hf-list-item px-0">
-                        <button
-                          className={`hf-button text-left w-full ${selected?.id === customer.id ? 'bg-slate-50' : ''}`}
-                          onClick={() => void selectCustomer(customer)}
-                          type="button"
-                        >
-                          <span className="block font-semibold">{customer.name}</span>
-                          <span className="text-sm text-secondary">
-                            {customer.company ||
-                              customer.contacts[0]?.value ||
-                              'No company or contact'}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {nextCursor && (
+      </header>
+      {error && (
+        <div className="hf-alert hf-alert-danger mt-3" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="hf-alert hf-alert-success mt-3" role="status">
+          {notice}
+        </div>
+      )}
+      {!canRead && organization && (
+        <div className="hf-alert hf-alert-info mt-3" role="status">
+          Customer directory access is limited to Owner, Admin, and Viewer roles. Supervisor and
+          Agent access will be scoped to assigned resources when assignment models are available.
+        </div>
+      )}
+      {canRead && (
+        <section className="grid grid-cols-12 gap-3 mt-1">
+          <div className="col-span-12 xl:col-span-5">
+            <section className="panel p-3 lg:p-4" aria-labelledby="directory-title">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <h2 className="text-xl font-semibold tracking-tight mb-0" id="directory-title">
+                  Customer directory
+                </h2>
+                {canCreate && (
                   <button
-                    className="hf-button hf-button-outline-secondary mt-3"
-                    disabled={loading}
+                    className="hf-button primary-button"
                     onClick={() => {
-                      void loadCustomers(false, nextCursor);
+                      setSelected(null);
+                      setEditing(true);
                     }}
                     type="button"
                   >
-                    Load more
+                    Add customer
                   </button>
                 )}
-              </section>
-            </div>
-            <div className="col-span-12 xl:col-span-7">
-              <section className="panel p-3 lg:p-4" aria-labelledby="detail-title">
-                <h2 className="text-xl font-semibold tracking-tight" id="detail-title">
-                  {editing
-                    ? selected
-                      ? 'Edit customer'
-                      : 'New customer'
-                    : (selected?.name ?? 'Customer profile')}
-                </h2>
-                {editing && (
-                  <form
-                    className="grid grid-cols-12 gap-3"
-                    onSubmit={(event) => void saveCustomer(event)}
+              </div>
+              <form
+                className="grid grid-cols-12 gap-2 mt-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void loadCustomers(true, null, true);
+                }}
+              >
+                <label className="col-span-12 sr-only" htmlFor="customer-search">
+                  Search customers
+                </label>
+                <div className="col-span-12">
+                  <input
+                    className="hf-input"
+                    id="customer-search"
+                    maxLength={120}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search name, company, email or phone"
+                    value={query}
+                  />
+                </div>
+                <label className="md:col-span-4">
+                  <span className="sr-only">Contact type filter</span>
+                  <select
+                    aria-label="Contact type filter"
+                    className="hf-select"
+                    onChange={(event) => setContactKind(event.target.value)}
+                    value={contactKind}
                   >
-                    <label className="md:col-span-6 hf-label">
-                      Full name
-                      <input
-                        className="hf-input mt-1"
-                        maxLength={120}
-                        minLength={1}
-                        name="name"
-                        required
-                        defaultValue={selected?.name ?? ''}
-                      />
-                    </label>
-                    <label className="md:col-span-6 hf-label">
-                      Company
-                      <input
-                        className="hf-input mt-1"
-                        maxLength={160}
-                        name="company"
-                        defaultValue={selected?.company ?? ''}
-                      />
-                    </label>
-                    <label className="md:col-span-6 hf-label">
-                      Email addresses
-                      <input
-                        className="hf-input mt-1"
-                        name="email"
-                        placeholder="Separate multiple with commas"
-                        defaultValue={
-                          selected?.contacts
-                            .filter((item) => item.kind === 'EMAIL')
-                            .map((item) => item.value)
-                            .join(', ') ?? ''
-                        }
-                      />
-                    </label>
-                    <label className="md:col-span-6 hf-label">
-                      Phone numbers
-                      <input
-                        className="hf-input mt-1"
-                        name="phone"
-                        placeholder="Separate multiple with commas"
-                        defaultValue={
-                          selected?.contacts
-                            .filter((item) => item.kind === 'PHONE')
-                            .map((item) => item.value)
-                            .join(', ') ?? ''
-                        }
-                      />
-                    </label>
-                    <label className="col-span-12 hf-label">
-                      Tags
-                      <input
-                        className="hf-input mt-1"
-                        name="tags"
-                        placeholder="Separate tags with commas"
-                        defaultValue={selected?.tags.join(', ') ?? ''}
-                      />
-                    </label>
-                    <label className="col-span-12 hf-label">
-                      Internal notes
-                      <textarea
-                        className="hf-input mt-1"
-                        maxLength={4000}
-                        name="notes"
-                        rows={4}
-                        defaultValue={selected?.notes ?? ''}
-                      />
-                    </label>
-                    <div className="col-span-12 flex gap-2">
-                      <button className="hf-button primary-button" disabled={busy} type="submit">
-                        {busy ? 'Saving…' : 'Save customer'}
-                      </button>
+                    <option value="">Any contact type</option>
+                    <option value="EMAIL">Email</option>
+                    <option value="PHONE">Phone</option>
+                  </select>
+                </label>
+                <div className="md:col-span-5">
+                  <label className="sr-only" htmlFor="contact-filter">
+                    Contact contains
+                  </label>
+                  <input
+                    className="hf-input"
+                    id="contact-filter"
+                    maxLength={320}
+                    onChange={(event) => setContactValue(event.target.value)}
+                    placeholder="Filter by contact value"
+                    value={contactValue}
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <button
+                    className="hf-button hf-button-outline-primary w-full"
+                    disabled={loading}
+                    type="submit"
+                  >
+                    Search
+                  </button>
+                </div>
+              </form>
+              {loading ? (
+                <p className="mt-3" role="status">
+                  Loading customers…
+                </p>
+              ) : customers.length === 0 ? (
+                <p className="mt-3 text-secondary">
+                  No customers match this search. Add a customer to start a profile.
+                </p>
+              ) : (
+                <ul className="hf-list-flush mt-3">
+                  {customers.map((customer) => (
+                    <li key={customer.id} className="hf-list-item px-0">
                       <button
-                        className="hf-button hf-button-outline-secondary"
-                        onClick={() => setEditing(false)}
+                        className={`hf-button text-left w-full ${selected?.id === customer.id ? 'bg-slate-50' : ''}`}
+                        onClick={() => void selectCustomer(customer)}
                         type="button"
                       >
-                        Cancel
+                        <span className="block font-semibold">{customer.name}</span>
+                        <span className="text-sm text-secondary">
+                          {customer.company ||
+                            customer.contacts[0]?.value ||
+                            'No company or contact'}
+                        </span>
                       </button>
-                    </div>
-                  </form>
-                )}
-                {!editing && !selected && (
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {nextCursor && (
+                <button
+                  className="hf-button hf-button-outline-secondary mt-3"
+                  disabled={loading}
+                  onClick={() => {
+                    void loadCustomers(false, nextCursor);
+                  }}
+                  type="button"
+                >
+                  Load more
+                </button>
+              )}
+            </section>
+          </div>
+          <div className="col-span-12 xl:col-span-7">
+            <section className="panel p-3 lg:p-4" aria-labelledby="detail-title">
+              <h2 className="text-xl font-semibold tracking-tight" id="detail-title">
+                {editing
+                  ? selected
+                    ? 'Edit customer'
+                    : 'New customer'
+                  : (selected?.name ?? 'Customer profile')}
+              </h2>
+              {editing && (
+                <form
+                  className="grid grid-cols-12 gap-3"
+                  onSubmit={(event) => void saveCustomer(event)}
+                >
+                  <label className="md:col-span-6 hf-label">
+                    Full name
+                    <input
+                      className="hf-input mt-1"
+                      maxLength={120}
+                      minLength={1}
+                      name="name"
+                      required
+                      defaultValue={selected?.name ?? ''}
+                    />
+                  </label>
+                  <label className="md:col-span-6 hf-label">
+                    Company
+                    <input
+                      className="hf-input mt-1"
+                      maxLength={160}
+                      name="company"
+                      defaultValue={selected?.company ?? ''}
+                    />
+                  </label>
+                  <label className="md:col-span-6 hf-label">
+                    Email addresses
+                    <input
+                      className="hf-input mt-1"
+                      name="email"
+                      placeholder="Separate multiple with commas"
+                      defaultValue={
+                        selected?.contacts
+                          .filter((item) => item.kind === 'EMAIL')
+                          .map((item) => item.value)
+                          .join(', ') ?? ''
+                      }
+                    />
+                  </label>
+                  <label className="md:col-span-6 hf-label">
+                    Phone numbers
+                    <input
+                      className="hf-input mt-1"
+                      name="phone"
+                      placeholder="Separate multiple with commas"
+                      defaultValue={
+                        selected?.contacts
+                          .filter((item) => item.kind === 'PHONE')
+                          .map((item) => item.value)
+                          .join(', ') ?? ''
+                      }
+                    />
+                  </label>
+                  <label className="col-span-12 hf-label">
+                    Tags
+                    <input
+                      className="hf-input mt-1"
+                      name="tags"
+                      placeholder="Separate tags with commas"
+                      defaultValue={selected?.tags.join(', ') ?? ''}
+                    />
+                  </label>
+                  <label className="col-span-12 hf-label">
+                    Internal notes
+                    <textarea
+                      className="hf-input mt-1"
+                      maxLength={4000}
+                      name="notes"
+                      rows={4}
+                      defaultValue={selected?.notes ?? ''}
+                    />
+                  </label>
+                  <div className="col-span-12 flex gap-2">
+                    <button className="hf-button primary-button" disabled={busy} type="submit">
+                      {busy ? 'Saving…' : 'Save customer'}
+                    </button>
+                    <button
+                      className="hf-button hf-button-outline-secondary"
+                      onClick={() => setEditing(false)}
+                      type="button"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+              {!editing && !selected && (
+                <p className="text-secondary">
+                  Select a customer to view contact information and support history, or create a new
+                  profile.
+                </p>
+              )}
+              {!editing && selected && (
+                <>
                   <p className="text-secondary">
-                    Select a customer to view contact information and support history, or create a
-                    new profile.
+                    {selected.company || 'No company'} · Updated{' '}
+                    {new Date(selected.updatedAt).toLocaleString()}
                   </p>
-                )}
-                {!editing && selected && (
-                  <>
-                    <p className="text-secondary">
-                      {selected.company || 'No company'} · Updated{' '}
-                      {new Date(selected.updatedAt).toLocaleString()}
+                  <h3 className="text-base font-semibold tracking-tight mt-4">
+                    Contact information
+                  </h3>
+                  {selected.contacts.length ? (
+                    <ul>
+                      {selected.contacts.map((contact) => (
+                        <li key={contact.id ?? `${contact.kind}-${contact.value}`}>
+                          {contact.kind === 'EMAIL' ? (
+                            <a href={`mailto:${contact.value}`}>{contact.value}</a>
+                          ) : (
+                            <a href={`tel:${contact.value}`}>{contact.value}</a>
+                          )}{' '}
+                          {contact.isPrimary && (
+                            <span className="hf-badge bg-slate-100 text-slate-700">Primary</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-secondary">No contact information has been added.</p>
+                  )}
+                  {selected.tags.length > 0 && (
+                    <p>
+                      {selected.tags.map((tag) => (
+                        <span className="hf-badge bg-slate-100 text-slate-700 me-1" key={tag}>
+                          {tag}
+                        </span>
+                      ))}
                     </p>
-                    <h3 className="text-base font-semibold tracking-tight mt-4">
-                      Contact information
-                    </h3>
-                    {selected.contacts.length ? (
-                      <ul>
-                        {selected.contacts.map((contact) => (
-                          <li key={contact.id ?? `${contact.kind}-${contact.value}`}>
-                            {contact.kind === 'EMAIL' ? (
-                              <a href={`mailto:${contact.value}`}>{contact.value}</a>
-                            ) : (
-                              <a href={`tel:${contact.value}`}>{contact.value}</a>
-                            )}{' '}
-                            {contact.isPrimary && (
-                              <span className="hf-badge bg-slate-100 text-slate-700">Primary</span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-secondary">No contact information has been added.</p>
-                    )}
-                    {selected.tags.length > 0 && (
-                      <p>
-                        {selected.tags.map((tag) => (
-                          <span className="hf-badge bg-slate-100 text-slate-700 me-1" key={tag}>
-                            {tag}
+                  )}
+                  <h3 className="text-base font-semibold tracking-tight mt-4">Internal notes</h3>
+                  <p className="text-secondary">{selected.notes || 'No internal notes.'}</p>
+                  <h3 className="text-base font-semibold tracking-tight mt-4">Support history</h3>
+                  {events.length ? (
+                    <ol className="hf-list-flush">
+                      {events.map((item) => (
+                        <li className="hf-list-item px-0" key={item.id}>
+                          <span className="font-semibold">{item.summary}</span>
+                          <span className="block text-sm text-secondary">
+                            {new Date(item.occurredAt).toLocaleString()}
                           </span>
-                        ))}
-                      </p>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="text-secondary">
+                      No support history has been recorded yet. Conversation and ticket history will
+                      appear here when those support records are available.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    {canUpdate && (
+                      <button
+                        className="hf-button hf-button-outline-primary"
+                        onClick={() => setEditing(true)}
+                        type="button"
+                      >
+                        Edit profile
+                      </button>
                     )}
-                    <h3 className="text-base font-semibold tracking-tight mt-4">Internal notes</h3>
-                    <p className="text-secondary">{selected.notes || 'No internal notes.'}</p>
-                    <h3 className="text-base font-semibold tracking-tight mt-4">Support history</h3>
-                    {events.length ? (
-                      <ol className="hf-list-flush">
-                        {events.map((item) => (
-                          <li className="hf-list-item px-0" key={item.id}>
-                            <span className="font-semibold">{item.summary}</span>
-                            <span className="block text-sm text-secondary">
-                              {new Date(item.occurredAt).toLocaleString()}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p className="text-secondary">
-                        No support history has been recorded yet. Conversation and ticket history
-                        will appear here when those support records are available.
-                      </p>
+                    {canDelete && (
+                      <button
+                        className="hf-button hf-button-outline-danger"
+                        disabled={busy}
+                        onClick={() => void deleteCustomer()}
+                        type="button"
+                      >
+                        Delete customer
+                      </button>
                     )}
-                    <div className="flex flex-wrap gap-2 mt-4">
-                      {canUpdate && (
-                        <button
-                          className="hf-button hf-button-outline-primary"
-                          onClick={() => setEditing(true)}
-                          type="button"
-                        >
-                          Edit profile
-                        </button>
-                      )}
-                      {canDelete && (
-                        <button
-                          className="hf-button hf-button-outline-danger"
-                          disabled={busy}
-                          onClick={() => void deleteCustomer()}
-                          type="button"
-                        >
-                          Delete customer
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
-              </section>
-            </div>
-          </section>
-        )}
-      </main>
-    </div>
+                  </div>
+                </>
+              )}
+            </section>
+          </div>
+        </section>
+      )}
+    </main>
   );
 }
 

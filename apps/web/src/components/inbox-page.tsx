@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { downloadTicketAttachment, uploadTicketAttachment } from './attachment-actions';
@@ -645,971 +644,915 @@ export function InboxPage() {
   }
 
   return (
-    <div className="app-shell min-h-screen flex flex-col md:flex-row">
-      <aside className="sidebar flex flex-col p-3 lg:p-4">
-        <Link className="flex items-center gap-2 mb-4" href="/workspace">
-          <span className="brand-mark">H</span>
-          <span className="brand-name">HelpFlow</span>
-        </Link>
-        <nav aria-label="Workspace" className="sidebar-nav grid gap-2">
-          <Link className="sidebar-link p-2" href="/workspace">
-            Workspace
-          </Link>
-          <Link className="sidebar-link p-2" href="/customers">
-            Customers
-          </Link>
-          <Link className="sidebar-link p-2" href="/knowledge">
-            Knowledge base
-          </Link>
-          <Link className="sidebar-link p-2" href="/ai-assistant">
-            Agent assist
-          </Link>
-          <Link className="sidebar-link p-2" href="/automation">
-            Automation
-          </Link>
-          <Link className="sidebar-link p-2" href="/sla">
-            Routing and SLA
-          </Link>
-          <Link className="sidebar-link p-2" href="/teams">
-            Teams
-          </Link>
-          <span aria-current="page" className="sidebar-link active p-2">
-            Shared inbox
-          </span>
-        </nav>
-      </aside>
-      <main className="main-content grow p-3 lg:p-4">
-        <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4 py-3">
-          <div>
-            <p className="eyebrow mb-1">Support operations</p>
-            <h1 className="page-title mb-0">Shared inbox</h1>
-          </div>
-          <label className="hf-label mb-0">
-            Organization
-            <select
-              className="hf-select mt-1"
-              onChange={(event) => setOrganizationId(event.target.value)}
-              value={organizationId}
-            >
-              {organizations.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {item.role}
+    <main className="w-full">
+      <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4 py-3">
+        <div>
+          <p className="eyebrow mb-1">Support operations</p>
+          <h1 className="page-title mb-0">Shared inbox</h1>
+        </div>
+        <label className="hf-label mb-0">
+          Organization
+          <select
+            className="hf-select mt-1"
+            onChange={(event) => setOrganizationId(event.target.value)}
+            value={organizationId}
+          >
+            {organizations.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} · {item.role}
+              </option>
+            ))}
+          </select>
+        </label>
+        {canCreate && (
+          <button
+            className="hf-button primary-button"
+            onClick={() => setShowCreate((value) => !value)}
+            type="button"
+          >
+            {showCreate ? 'Close form' : 'Create ticket'}
+          </button>
+        )}
+      </header>
+      {error && (
+        <div className="hf-alert-danger mt-3" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="hf-alert-success mt-3" role="status">
+          {notice}
+        </div>
+      )}
+      {showCreate && canCreate && (
+        <form
+          className="panel grid grid-cols-12 gap-3 mx-0 mt-3 p-3 lg:p-4"
+          onSubmit={(event) => void createTicket(event)}
+        >
+          <h2 className="text-xl font-semibold tracking-tight">New ticket</h2>
+          <label className="md:col-span-6 hf-label">
+            Customer
+            <select className="hf-select mt-1" name="customerId" required>
+              <option value="">Choose a customer</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}
+                  {customer.company ? ` · ${customer.company}` : ''}
                 </option>
               ))}
             </select>
           </label>
-          {canCreate && (
-            <button
-              className="hf-button primary-button"
-              onClick={() => setShowCreate((value) => !value)}
-              type="button"
-            >
-              {showCreate ? 'Close form' : 'Create ticket'}
-            </button>
-          )}
-        </header>
-        {error && (
-          <div className="hf-alert-danger mt-3" role="alert">
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="hf-alert-success mt-3" role="status">
-            {notice}
-          </div>
-        )}
-        {showCreate && canCreate && (
-          <form
-            className="panel grid grid-cols-12 gap-3 mx-0 mt-3 p-3 lg:p-4"
-            onSubmit={(event) => void createTicket(event)}
-          >
-            <h2 className="text-xl font-semibold tracking-tight">New ticket</h2>
-            <label className="md:col-span-6 hf-label">
-              Customer
-              <select className="hf-select mt-1" name="customerId" required>
-                <option value="">Choose a customer</option>
-                {customers.map((customer) => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.name}
-                    {customer.company ? ` · ${customer.company}` : ''}
+          <label className="md:col-span-6 hf-label">
+            Assign to
+            <select className="hf-select mt-1" name="assignedUserId">
+              <option value="">Unassigned</option>
+              {members
+                .filter((member) => member.role === 'AGENT' || member.role === 'SUPERVISOR')
+                .map((member) => (
+                  <option key={member.user.id} value={member.user.id}>
+                    {member.user.name} · {member.role}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className="md:col-span-6 hf-label">
-              Assign to
-              <select className="hf-select mt-1" name="assignedUserId">
-                <option value="">Unassigned</option>
-                {members
-                  .filter((member) => member.role === 'AGENT' || member.role === 'SUPERVISOR')
-                  .map((member) => (
-                    <option key={member.user.id} value={member.user.id}>
-                      {member.user.name} · {member.role}
+            </select>
+          </label>
+          <label className="md:col-span-6 hf-label">
+            Subject
+            <input className="hf-input mt-1" maxLength={180} minLength={1} name="title" required />
+          </label>
+          <label className="md:col-span-3 hf-label">
+            Priority
+            <select className="hf-select mt-1" name="priority">
+              <option>NORMAL</option>
+              <option>LOW</option>
+              <option>HIGH</option>
+              <option>URGENT</option>
+            </select>
+          </label>
+          <label className="md:col-span-3 hf-label">
+            Category
+            <select className="hf-select mt-1" name="category">
+              <option>OTHER</option>
+              <option>BILLING</option>
+              <option>TECHNICAL</option>
+              <option>ACCOUNT</option>
+              <option>FEATURE_REQUEST</option>
+            </select>
+          </label>
+          <label className="col-span-12 hf-label">
+            Description
+            <textarea
+              className="hf-input mt-1"
+              maxLength={8000}
+              minLength={1}
+              name="description"
+              required
+              rows={4}
+            />
+          </label>
+          <div className="col-span-12">
+            <button
+              className="hf-button primary-button"
+              disabled={busy || customers.length === 0}
+              type="submit"
+            >
+              Create ticket
+            </button>
+            {customers.length === 0 && (
+              <span className="text-sm text-secondary ms-2">
+                Add a customer profile before creating a ticket.
+              </span>
+            )}
+          </div>
+        </form>
+      )}
+      <section className="grid grid-cols-12 gap-3 mt-1">
+        <div className="col-span-12 2xl:col-span-5">
+          <section className="panel p-3 lg:p-4" aria-labelledby="ticket-list-heading">
+            <div className="flex flex-wrap justify-between gap-2 items-center">
+              <h2 className="text-xl font-semibold tracking-tight mb-0" id="ticket-list-heading">
+                Tickets
+              </h2>
+              <span className="hf-badge bg-slate-100 text-slate-700">{active?.role}</span>
+            </div>
+            <form
+              className="grid grid-cols-12 gap-2 mt-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void loadTickets();
+              }}
+            >
+              <label className="sr-only" htmlFor="ticket-search">
+                Search tickets
+              </label>
+              <div className="col-span-12">
+                <input
+                  className="hf-input"
+                  id="ticket-search"
+                  maxLength={180}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search title, customer or description"
+                  value={query}
+                />
+              </div>
+              <label className="col-span-6">
+                <span className="sr-only">Filter by status</span>
+                <select
+                  aria-label="Filter by status"
+                  className="hf-select"
+                  onChange={(event) => setStatus(event.target.value)}
+                  value={status}
+                >
+                  <option value="">Any status</option>
+                  <option>OPEN</option>
+                  <option>PENDING</option>
+                  <option>RESOLVED</option>
+                </select>
+              </label>
+              {(active?.role === 'OWNER' ||
+                active?.role === 'ADMIN' ||
+                active?.role === 'VIEWER') && (
+                <label className="col-span-6">
+                  <span className="sr-only">Filter by assignee</span>
+                  <select
+                    aria-label="Filter by assignee"
+                    className="hf-select"
+                    onChange={(event) => setAssignedUserId(event.target.value)}
+                    value={assignedUserId}
+                  >
+                    <option value="">Any assignee</option>
+                    {members
+                      .filter((member) => member.role === 'AGENT' || member.role === 'SUPERVISOR')
+                      .map((member) => (
+                        <option key={member.user.id} value={member.user.id}>
+                          {member.user.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
+              <label className="col-span-6">
+                <span className="sr-only">Filter by priority</span>
+                <select
+                  aria-label="Filter by priority"
+                  className="hf-select"
+                  onChange={(event) => setPriority(event.target.value)}
+                  value={priority}
+                >
+                  <option value="">Any priority</option>
+                  <option>LOW</option>
+                  <option>NORMAL</option>
+                  <option>HIGH</option>
+                  <option>URGENT</option>
+                </select>
+              </label>
+              <label className="col-span-6">
+                <span className="sr-only">Filter by category</span>
+                <select
+                  aria-label="Filter by category"
+                  className="hf-select"
+                  onChange={(event) => setCategory(event.target.value)}
+                  value={category}
+                >
+                  <option value="">Any category</option>
+                  <option>BILLING</option>
+                  <option>TECHNICAL</option>
+                  <option>ACCOUNT</option>
+                  <option>FEATURE_REQUEST</option>
+                  <option>OTHER</option>
+                </select>
+              </label>
+              <label className="col-span-6">
+                <span className="sr-only">Filter by tag</span>
+                <select
+                  aria-label="Filter by tag"
+                  className="hf-select"
+                  onChange={(event) => setTagId(event.target.value)}
+                  value={tagId}
+                >
+                  <option value="">Any tag</option>
+                  {tags.map((tag) => (
+                    <option key={tag.id} value={tag.id}>
+                      {tag.name}
                     </option>
                   ))}
-              </select>
-            </label>
-            <label className="md:col-span-6 hf-label">
-              Subject
-              <input
-                className="hf-input mt-1"
-                maxLength={180}
-                minLength={1}
-                name="title"
-                required
-              />
-            </label>
-            <label className="md:col-span-3 hf-label">
-              Priority
-              <select className="hf-select mt-1" name="priority">
-                <option>NORMAL</option>
-                <option>LOW</option>
-                <option>HIGH</option>
-                <option>URGENT</option>
-              </select>
-            </label>
-            <label className="md:col-span-3 hf-label">
-              Category
-              <select className="hf-select mt-1" name="category">
-                <option>OTHER</option>
-                <option>BILLING</option>
-                <option>TECHNICAL</option>
-                <option>ACCOUNT</option>
-                <option>FEATURE_REQUEST</option>
-              </select>
-            </label>
-            <label className="col-span-12 hf-label">
-              Description
-              <textarea
-                className="hf-input mt-1"
-                maxLength={8000}
-                minLength={1}
-                name="description"
-                required
-                rows={4}
-              />
-            </label>
-            <div className="col-span-12">
-              <button
-                className="hf-button primary-button"
-                disabled={busy || customers.length === 0}
-                type="submit"
-              >
-                Create ticket
+                </select>
+              </label>
+              <label className="col-span-6">
+                <span className="sr-only">Sort tickets by</span>
+                <select
+                  aria-label="Sort tickets by"
+                  className="hf-select"
+                  onChange={(event) => {
+                    const [field, direction] = event.target.value.split(':');
+                    setSortBy(field ?? 'updatedAt');
+                    setSortOrder(direction ?? 'desc');
+                  }}
+                  value={`${sortBy}:${sortOrder}`}
+                >
+                  <option value="updatedAt:desc">Recently updated</option>
+                  <option value="createdAt:desc">Newest</option>
+                  <option value="createdAt:asc">Oldest</option>
+                  <option value="priority:desc">Priority</option>
+                  <option value="status:asc">Status</option>
+                </select>
+              </label>
+              <button className="hf-button-outline-primary" disabled={loading} type="submit">
+                Apply filters
               </button>
-              {customers.length === 0 && (
-                <span className="text-sm text-secondary ms-2">
-                  Add a customer profile before creating a ticket.
-                </span>
-              )}
-            </div>
-          </form>
-        )}
-        <section className="grid grid-cols-12 gap-3 mt-1">
-          <div className="col-span-12 2xl:col-span-5">
-            <section className="panel p-3 lg:p-4" aria-labelledby="ticket-list-heading">
-              <div className="flex flex-wrap justify-between gap-2 items-center">
-                <h2 className="text-xl font-semibold tracking-tight mb-0" id="ticket-list-heading">
-                  Tickets
-                </h2>
-                <span className="hf-badge bg-slate-100 text-slate-700">{active?.role}</span>
-              </div>
-              <form
-                className="grid grid-cols-12 gap-2 mt-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void loadTickets();
-                }}
-              >
-                <label className="sr-only" htmlFor="ticket-search">
-                  Search tickets
+              <div className="col-span-12 flex flex-wrap gap-2 items-center border-t pt-2">
+                <label className="sr-only" htmlFor="saved-inbox-view">
+                  Shared saved view
                 </label>
-                <div className="col-span-12">
-                  <input
-                    className="hf-input"
-                    id="ticket-search"
-                    maxLength={180}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search title, customer or description"
-                    value={query}
-                  />
-                </div>
-                <label className="col-span-6">
-                  <span className="sr-only">Filter by status</span>
-                  <select
-                    aria-label="Filter by status"
-                    className="hf-select"
-                    onChange={(event) => setStatus(event.target.value)}
-                    value={status}
-                  >
-                    <option value="">Any status</option>
-                    <option>OPEN</option>
-                    <option>PENDING</option>
-                    <option>RESOLVED</option>
-                  </select>
-                </label>
-                {(active?.role === 'OWNER' ||
-                  active?.role === 'ADMIN' ||
-                  active?.role === 'VIEWER') && (
-                  <label className="col-span-6">
-                    <span className="sr-only">Filter by assignee</span>
-                    <select
-                      aria-label="Filter by assignee"
-                      className="hf-select"
-                      onChange={(event) => setAssignedUserId(event.target.value)}
-                      value={assignedUserId}
-                    >
-                      <option value="">Any assignee</option>
-                      {members
-                        .filter((member) => member.role === 'AGENT' || member.role === 'SUPERVISOR')
-                        .map((member) => (
-                          <option key={member.user.id} value={member.user.id}>
-                            {member.user.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                )}
-                <label className="col-span-6">
-                  <span className="sr-only">Filter by priority</span>
-                  <select
-                    aria-label="Filter by priority"
-                    className="hf-select"
-                    onChange={(event) => setPriority(event.target.value)}
-                    value={priority}
-                  >
-                    <option value="">Any priority</option>
-                    <option>LOW</option>
-                    <option>NORMAL</option>
-                    <option>HIGH</option>
-                    <option>URGENT</option>
-                  </select>
-                </label>
-                <label className="col-span-6">
-                  <span className="sr-only">Filter by category</span>
-                  <select
-                    aria-label="Filter by category"
-                    className="hf-select"
-                    onChange={(event) => setCategory(event.target.value)}
-                    value={category}
-                  >
-                    <option value="">Any category</option>
-                    <option>BILLING</option>
-                    <option>TECHNICAL</option>
-                    <option>ACCOUNT</option>
-                    <option>FEATURE_REQUEST</option>
-                    <option>OTHER</option>
-                  </select>
-                </label>
-                <label className="col-span-6">
-                  <span className="sr-only">Filter by tag</span>
-                  <select
-                    aria-label="Filter by tag"
-                    className="hf-select"
-                    onChange={(event) => setTagId(event.target.value)}
-                    value={tagId}
-                  >
-                    <option value="">Any tag</option>
-                    {tags.map((tag) => (
-                      <option key={tag.id} value={tag.id}>
-                        {tag.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="col-span-6">
-                  <span className="sr-only">Sort tickets by</span>
-                  <select
-                    aria-label="Sort tickets by"
-                    className="hf-select"
-                    onChange={(event) => {
-                      const [field, direction] = event.target.value.split(':');
-                      setSortBy(field ?? 'updatedAt');
-                      setSortOrder(direction ?? 'desc');
-                    }}
-                    value={`${sortBy}:${sortOrder}`}
-                  >
-                    <option value="updatedAt:desc">Recently updated</option>
-                    <option value="createdAt:desc">Newest</option>
-                    <option value="createdAt:asc">Oldest</option>
-                    <option value="priority:desc">Priority</option>
-                    <option value="status:asc">Status</option>
-                  </select>
-                </label>
-                <button className="hf-button-outline-primary" disabled={loading} type="submit">
-                  Apply filters
-                </button>
-                <div className="col-span-12 flex flex-wrap gap-2 items-center border-t pt-2">
-                  <label className="sr-only" htmlFor="saved-inbox-view">
-                    Shared saved view
-                  </label>
-                  <select
-                    className="hf-select w-auto"
-                    id="saved-inbox-view"
-                    value={selectedViewId}
-                    onChange={(event) => {
-                      setSelectedViewId(event.target.value);
-                      const view = savedViews.find((item) => item.id === event.target.value);
-                      if (!view) return;
-                      setStatus(view.filters.status ?? '');
-                      setPriority(view.filters.priority ?? '');
-                      setCategory(view.filters.category ?? '');
-                      setAssignedUserId(view.filters.assignedUserId ?? '');
-                      setTagId(view.filters.tagId ?? '');
-                    }}
-                  >
-                    <option value="">Open shared view…</option>
-                    {savedViews.map((view) => (
-                      <option key={view.id} value={view.id}>
-                        {view.name}
-                      </option>
-                    ))}
-                  </select>
-                  <label className="sr-only" htmlFor="saved-view-name">
-                    Name this shared view
-                  </label>
-                  <input
-                    className="hf-input w-auto"
-                    id="saved-view-name"
-                    maxLength={80}
-                    onChange={(event) => setViewName(event.target.value)}
-                    placeholder="Save current filters as…"
-                    value={viewName}
-                  />
-                  <button
-                    className="hf-button-outline-secondary"
-                    disabled={!viewName.trim()}
-                    onClick={() => void saveCurrentView()}
-                    type="button"
-                  >
-                    Save shared view
-                  </button>
-                  {selectedViewId && (
-                    <button
-                      className="hf-button-outline-danger"
-                      onClick={() => {
-                        const viewId = selectedViewId;
-                        void request(
-                          `/api/v1/organizations/${organizationId}/inbox-views/${viewId}`,
-                          { method: 'DELETE' },
-                        )
-                          .then(() => {
-                            setSavedViews((current) =>
-                              current.filter((view) => view.id !== viewId),
-                            );
-                            setSelectedViewId('');
-                            setNotice('Shared inbox view deleted.');
-                          })
-                          .catch((cause: unknown) =>
-                            setError(
-                              cause instanceof Error
-                                ? cause.message
-                                : 'Could not delete inbox view.',
-                            ),
-                          );
-                      }}
-                      type="button"
-                    >
-                      Delete shared view
-                    </button>
-                  )}
-                </div>
-              </form>
-              {loading ? (
-                <p className="mt-3" role="status">
-                  Loading tickets…
-                </p>
-              ) : tickets.length ? (
-                <ul className="hf-list-flush mt-3">
-                  {tickets.map((ticket) => (
-                    <li className="hf-list-item px-0" key={ticket.id}>
-                      <button
-                        className={`hf-button text-left w-full ${selected?.id === ticket.id ? 'bg-light' : ''}`}
-                        onClick={() => void selectTicket(ticket.id)}
-                        type="button"
-                      >
-                        <span className="flex justify-between gap-2">
-                          <strong>{ticket.title}</strong>
-                          <span className="hf-badge bg-slate-100 text-slate-700">
-                            {ticket.status}
-                          </span>
-                        </span>
-                        <span className="block text-sm text-secondary">
-                          {ticket.customer.name} · {ticket.priority} · {ticket.category}
-                        </span>
-                        <span className="block text-sm text-secondary">
-                          {ticket.assignee?.membership.user.name ?? 'Unassigned'} ·{' '}
-                          {new Date(ticket.updatedAt).toLocaleString()}
-                        </span>
-                      </button>
-                    </li>
+                <select
+                  className="hf-select w-auto"
+                  id="saved-inbox-view"
+                  value={selectedViewId}
+                  onChange={(event) => {
+                    setSelectedViewId(event.target.value);
+                    const view = savedViews.find((item) => item.id === event.target.value);
+                    if (!view) return;
+                    setStatus(view.filters.status ?? '');
+                    setPriority(view.filters.priority ?? '');
+                    setCategory(view.filters.category ?? '');
+                    setAssignedUserId(view.filters.assignedUserId ?? '');
+                    setTagId(view.filters.tagId ?? '');
+                  }}
+                >
+                  <option value="">Open shared view…</option>
+                  {savedViews.map((view) => (
+                    <option key={view.id} value={view.id}>
+                      {view.name}
+                    </option>
                   ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-secondary">No tickets match these filters.</p>
-              )}
-              {nextCursor && (
+                </select>
+                <label className="sr-only" htmlFor="saved-view-name">
+                  Name this shared view
+                </label>
+                <input
+                  className="hf-input w-auto"
+                  id="saved-view-name"
+                  maxLength={80}
+                  onChange={(event) => setViewName(event.target.value)}
+                  placeholder="Save current filters as…"
+                  value={viewName}
+                />
                 <button
-                  className="hf-button-outline-secondary mt-3"
-                  disabled={loading}
-                  onClick={() => void loadTickets(nextCursor, true)}
+                  className="hf-button-outline-secondary"
+                  disabled={!viewName.trim()}
+                  onClick={() => void saveCurrentView()}
                   type="button"
                 >
-                  Load more
+                  Save shared view
                 </button>
-              )}
-            </section>
-          </div>
-          <div className="col-span-12 2xl:col-span-7">
-            <section className="panel p-3 lg:p-4" aria-labelledby="ticket-detail-heading">
-              <h2 className="text-xl font-semibold tracking-tight" id="ticket-detail-heading">
-                {selected?.title ?? 'Ticket details'}
-              </h2>
-              {selected && (
-                <p className="text-sm text-secondary" aria-live="polite" role="status">
-                  {liveStatus === 'connected'
-                    ? 'Live ticket updates connected.'
-                    : liveStatus === 'connecting'
-                      ? 'Connecting to live ticket updates…'
-                      : 'Live ticket updates disconnected. Use refresh to see new replies.'}
-                </p>
-              )}
-              {!selected ? (
-                <p className="text-secondary">
-                  Select a ticket to view its customer context, history, replies, and available
-                  actions.
-                </p>
-              ) : (
-                <>
-                  <div className="grid grid-cols-12 gap-3">
-                    <div className="md:col-span-7">
-                      <p className="mb-1">
-                        <strong>Customer:</strong> {selected.customer.name}
-                        {selected.customer.company ? ` · ${selected.customer.company}` : ''}
-                      </p>
-                      <p className="mb-1">
-                        <strong>Status:</strong> {selected.status} · <strong>Priority:</strong>{' '}
-                        {selected.priority}
-                      </p>
-                      <p className="mb-1">
-                        <strong>Category:</strong> {selected.category} · <strong>Assignee:</strong>{' '}
-                        {selected.assignee?.membership.user.name ?? 'Unassigned'}
-                      </p>
-                      <p className="mb-1">
-                        <strong>Contact:</strong>{' '}
-                        {selected.customer.contacts.map((contact) => contact.value).join(' · ') ||
-                          'No contact details'}
-                      </p>
-                      {selected.tags.map(({ tag }) => (
+                {selectedViewId && (
+                  <button
+                    className="hf-button-outline-danger"
+                    onClick={() => {
+                      const viewId = selectedViewId;
+                      void request(
+                        `/api/v1/organizations/${organizationId}/inbox-views/${viewId}`,
+                        { method: 'DELETE' },
+                      )
+                        .then(() => {
+                          setSavedViews((current) => current.filter((view) => view.id !== viewId));
+                          setSelectedViewId('');
+                          setNotice('Shared inbox view deleted.');
+                        })
+                        .catch((cause: unknown) =>
+                          setError(
+                            cause instanceof Error ? cause.message : 'Could not delete inbox view.',
+                          ),
+                        );
+                    }}
+                    type="button"
+                  >
+                    Delete shared view
+                  </button>
+                )}
+              </div>
+            </form>
+            {loading ? (
+              <p className="mt-3" role="status">
+                Loading tickets…
+              </p>
+            ) : tickets.length ? (
+              <ul className="hf-list-flush mt-3">
+                {tickets.map((ticket) => (
+                  <li className="hf-list-item px-0" key={ticket.id}>
+                    <button
+                      className={`hf-button text-left w-full ${selected?.id === ticket.id ? 'bg-light' : ''}`}
+                      onClick={() => void selectTicket(ticket.id)}
+                      type="button"
+                    >
+                      <span className="flex justify-between gap-2">
+                        <strong>{ticket.title}</strong>
+                        <span className="hf-badge bg-slate-100 text-slate-700">
+                          {ticket.status}
+                        </span>
+                      </span>
+                      <span className="block text-sm text-secondary">
+                        {ticket.customer.name} · {ticket.priority} · {ticket.category}
+                      </span>
+                      <span className="block text-sm text-secondary">
+                        {ticket.assignee?.membership.user.name ?? 'Unassigned'} ·{' '}
+                        {new Date(ticket.updatedAt).toLocaleString()}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-secondary">No tickets match these filters.</p>
+            )}
+            {nextCursor && (
+              <button
+                className="hf-button-outline-secondary mt-3"
+                disabled={loading}
+                onClick={() => void loadTickets(nextCursor, true)}
+                type="button"
+              >
+                Load more
+              </button>
+            )}
+          </section>
+        </div>
+        <div className="col-span-12 2xl:col-span-7">
+          <section className="panel p-3 lg:p-4" aria-labelledby="ticket-detail-heading">
+            <h2 className="text-xl font-semibold tracking-tight" id="ticket-detail-heading">
+              {selected?.title ?? 'Ticket details'}
+            </h2>
+            {selected && (
+              <p className="text-sm text-secondary" aria-live="polite" role="status">
+                {liveStatus === 'connected'
+                  ? 'Live ticket updates connected.'
+                  : liveStatus === 'connecting'
+                    ? 'Connecting to live ticket updates…'
+                    : 'Live ticket updates disconnected. Use refresh to see new replies.'}
+              </p>
+            )}
+            {!selected ? (
+              <p className="text-secondary">
+                Select a ticket to view its customer context, history, replies, and available
+                actions.
+              </p>
+            ) : (
+              <>
+                <div className="grid grid-cols-12 gap-3">
+                  <div className="md:col-span-7">
+                    <p className="mb-1">
+                      <strong>Customer:</strong> {selected.customer.name}
+                      {selected.customer.company ? ` · ${selected.customer.company}` : ''}
+                    </p>
+                    <p className="mb-1">
+                      <strong>Status:</strong> {selected.status} · <strong>Priority:</strong>{' '}
+                      {selected.priority}
+                    </p>
+                    <p className="mb-1">
+                      <strong>Category:</strong> {selected.category} · <strong>Assignee:</strong>{' '}
+                      {selected.assignee?.membership.user.name ?? 'Unassigned'}
+                    </p>
+                    <p className="mb-1">
+                      <strong>Contact:</strong>{' '}
+                      {selected.customer.contacts.map((contact) => contact.value).join(' · ') ||
+                        'No contact details'}
+                    </p>
+                    {selected.tags.map(({ tag }) => (
+                      <span
+                        className="hf-badge me-1"
+                        key={tag.id}
+                        style={{ backgroundColor: tag.color }}
+                      >
+                        {tag.name}
+                      </span>
+                    ))}
+                  </div>
+                  {canUpdate && (
+                    <div className="md:col-span-5">
+                      <label className="hf-label">
+                        Status
+                        <select
+                          className="hf-select"
+                          disabled={busy}
+                          onChange={(event) =>
+                            void updateTicket(
+                              { status: event.target.value },
+                              'Ticket status updated.',
+                            )
+                          }
+                          value={selected.status}
+                        >
+                          <option>OPEN</option>
+                          <option>PENDING</option>
+                          <option>RESOLVED</option>
+                        </select>
+                      </label>
+                      <label className="hf-label">
+                        Priority
+                        <select
+                          className="hf-select"
+                          disabled={busy}
+                          onChange={(event) =>
+                            void updateTicket(
+                              { priority: event.target.value },
+                              'Ticket priority updated.',
+                            )
+                          }
+                          value={selected.priority}
+                        >
+                          <option>LOW</option>
+                          <option>NORMAL</option>
+                          <option>HIGH</option>
+                          <option>URGENT</option>
+                        </select>
+                      </label>
+                      <label className="hf-label">
+                        Category
+                        <select
+                          className="hf-select"
+                          disabled={busy}
+                          onChange={(event) =>
+                            void updateTicket(
+                              { category: event.target.value },
+                              'Ticket category updated.',
+                            )
+                          }
+                          value={selected.category}
+                        >
+                          <option>BILLING</option>
+                          <option>TECHNICAL</option>
+                          <option>ACCOUNT</option>
+                          <option>FEATURE_REQUEST</option>
+                          <option>OTHER</option>
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                  {canAssign && (
+                    <>
+                      <label className="md:col-span-6 hf-label">
+                        Assignment
+                        <select
+                          className="hf-select"
+                          disabled={busy}
+                          onChange={(event) => void assignTicket(event.target.value)}
+                          value={selected.assignee?.userId ?? ''}
+                        >
+                          <option value="">Unassigned</option>
+                          {members
+                            .filter(
+                              (member) => member.role === 'AGENT' || member.role === 'SUPERVISOR',
+                            )
+                            .map((member) => (
+                              <option key={member.user.id} value={member.user.id}>
+                                {member.user.name} · {member.role}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      {active?.role === 'SUPERVISOR' && (
+                        <label className="md:col-span-6 hf-label">
+                          Supervisor override reason
+                          <select
+                            aria-label="Supervisor override reason"
+                            className="hf-select"
+                            onChange={(event) => setOverrideReason(event.target.value)}
+                            value={overrideReason}
+                          >
+                            <option value="">Choose a reason before assigning</option>
+                            <option value="CUSTOMER_EXPERTISE">Customer expertise</option>
+                            <option value="CONTINUITY">Continuity</option>
+                            <option value="URGENT_PRIORITY">Urgent priority</option>
+                            <option value="WORKLOAD_BALANCE">Workload balance</option>
+                            <option value="OTHER">Other</option>
+                          </select>
+                        </label>
+                      )}
+                    </>
+                  )}
+                  {(active?.role === 'AGENT' || active?.role === 'SUPERVISOR') && (
+                    <fieldset className="col-span-12 border rounded p-3">
+                      <legend className="float-none w-auto text-base px-2">Team handoff</legend>
+                      <div className="grid grid-cols-12 gap-2 items-end">
+                        <label className="md:col-span-4 hf-label">
+                          Destination team
+                          <select
+                            className="hf-select"
+                            value={handoffTeamId}
+                            onChange={(event) => {
+                              setHandoffTeamId(event.target.value);
+                              setHandoffUserId('');
+                            }}
+                          >
+                            <option value="">Choose a team</option>
+                            {teams.map((team) => (
+                              <option key={team.id} value={team.id}>
+                                {team.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="md:col-span-4 hf-label">
+                          Team member
+                          <select
+                            className="hf-select"
+                            value={handoffUserId}
+                            onChange={(event) => setHandoffUserId(event.target.value)}
+                          >
+                            <option value="">Choose an Agent or Supervisor</option>
+                            {teams
+                              .find((team) => team.id === handoffTeamId)
+                              ?.members.map((member) => (
+                                <option key={member.userId} value={member.userId}>
+                                  {member.membership.user.name}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <label className="md:col-span-4 hf-label">
+                          Handoff reason
+                          <select
+                            className="hf-select"
+                            value={handoffReason}
+                            onChange={(event) => setHandoffReason(event.target.value)}
+                          >
+                            <option value="">Choose a reason</option>
+                            <option value="CUSTOMER_EXPERTISE">Customer expertise</option>
+                            <option value="CONTINUITY">Continuity</option>
+                            <option value="URGENT_PRIORITY">Urgent priority</option>
+                            <option value="WORKLOAD_BALANCE">Workload balance</option>
+                            <option value="OTHER">Other</option>
+                          </select>
+                        </label>
+                        <div className="col-span-12">
+                          <button
+                            type="button"
+                            className="hf-button-outline-primary"
+                            disabled={busy || !handoffTeamId || !handoffUserId || !handoffReason}
+                            onClick={() => void handoffTicket()}
+                          >
+                            Hand off ticket
+                          </button>
+                        </div>
+                      </div>
+                    </fieldset>
+                  )}
+                  {canUpdate && tags.length > 0 && (
+                    <label className="md:col-span-6 hf-label">
+                      Tags
+                      <select
+                        className="hf-select"
+                        multiple
+                        onChange={(event) =>
+                          void updateTicket(
+                            {
+                              tagIds: Array.from(
+                                event.currentTarget.selectedOptions,
+                                (option) => option.value,
+                              ),
+                            },
+                            'Ticket tags updated.',
+                          )
+                        }
+                        value={selected.tags.map(({ tag }) => tag.id)}
+                      >
+                        {tags.map((tag) => (
+                          <option key={tag.id} value={tag.id}>
+                            {tag.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                {canManageTags && (
+                  <>
+                    <div className="flex flex-wrap gap-2 mt-3" aria-label="Organization tags">
+                      {tags.map((tag) => (
                         <span
-                          className="hf-badge me-1"
+                          className="hf-badge inline-flex items-center gap-1"
                           key={tag.id}
                           style={{ backgroundColor: tag.color }}
                         >
                           {tag.name}
+                          <button
+                            aria-label={`Delete ${tag.name} tag`}
+                            className="hf-close hf-close hf-close-white"
+                            disabled={busy}
+                            onClick={() => void deleteTag(tag.id)}
+                            type="button"
+                          />
                         </span>
                       ))}
                     </div>
-                    {canUpdate && (
-                      <div className="md:col-span-5">
-                        <label className="hf-label">
-                          Status
-                          <select
-                            className="hf-select"
-                            disabled={busy}
-                            onChange={(event) =>
-                              void updateTicket(
-                                { status: event.target.value },
-                                'Ticket status updated.',
-                              )
-                            }
-                            value={selected.status}
-                          >
-                            <option>OPEN</option>
-                            <option>PENDING</option>
-                            <option>RESOLVED</option>
-                          </select>
-                        </label>
-                        <label className="hf-label">
-                          Priority
-                          <select
-                            className="hf-select"
-                            disabled={busy}
-                            onChange={(event) =>
-                              void updateTicket(
-                                { priority: event.target.value },
-                                'Ticket priority updated.',
-                              )
-                            }
-                            value={selected.priority}
-                          >
-                            <option>LOW</option>
-                            <option>NORMAL</option>
-                            <option>HIGH</option>
-                            <option>URGENT</option>
-                          </select>
-                        </label>
-                        <label className="hf-label">
-                          Category
-                          <select
-                            className="hf-select"
-                            disabled={busy}
-                            onChange={(event) =>
-                              void updateTicket(
-                                { category: event.target.value },
-                                'Ticket category updated.',
-                              )
-                            }
-                            value={selected.category}
-                          >
-                            <option>BILLING</option>
-                            <option>TECHNICAL</option>
-                            <option>ACCOUNT</option>
-                            <option>FEATURE_REQUEST</option>
-                            <option>OTHER</option>
-                          </select>
-                        </label>
-                      </div>
-                    )}
-                    {canAssign && (
-                      <>
-                        <label className="md:col-span-6 hf-label">
-                          Assignment
-                          <select
-                            className="hf-select"
-                            disabled={busy}
-                            onChange={(event) => void assignTicket(event.target.value)}
-                            value={selected.assignee?.userId ?? ''}
-                          >
-                            <option value="">Unassigned</option>
-                            {members
-                              .filter(
-                                (member) => member.role === 'AGENT' || member.role === 'SUPERVISOR',
-                              )
-                              .map((member) => (
-                                <option key={member.user.id} value={member.user.id}>
-                                  {member.user.name} · {member.role}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
-                        {active?.role === 'SUPERVISOR' && (
-                          <label className="md:col-span-6 hf-label">
-                            Supervisor override reason
-                            <select
-                              aria-label="Supervisor override reason"
-                              className="hf-select"
-                              onChange={(event) => setOverrideReason(event.target.value)}
-                              value={overrideReason}
-                            >
-                              <option value="">Choose a reason before assigning</option>
-                              <option value="CUSTOMER_EXPERTISE">Customer expertise</option>
-                              <option value="CONTINUITY">Continuity</option>
-                              <option value="URGENT_PRIORITY">Urgent priority</option>
-                              <option value="WORKLOAD_BALANCE">Workload balance</option>
-                              <option value="OTHER">Other</option>
-                            </select>
-                          </label>
-                        )}
-                      </>
-                    )}
-                    {(active?.role === 'AGENT' || active?.role === 'SUPERVISOR') && (
-                      <fieldset className="col-span-12 border rounded p-3">
-                        <legend className="float-none w-auto text-base px-2">Team handoff</legend>
-                        <div className="grid grid-cols-12 gap-2 items-end">
-                          <label className="md:col-span-4 hf-label">
-                            Destination team
-                            <select
-                              className="hf-select"
-                              value={handoffTeamId}
-                              onChange={(event) => {
-                                setHandoffTeamId(event.target.value);
-                                setHandoffUserId('');
-                              }}
-                            >
-                              <option value="">Choose a team</option>
-                              {teams.map((team) => (
-                                <option key={team.id} value={team.id}>
-                                  {team.name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label className="md:col-span-4 hf-label">
-                            Team member
-                            <select
-                              className="hf-select"
-                              value={handoffUserId}
-                              onChange={(event) => setHandoffUserId(event.target.value)}
-                            >
-                              <option value="">Choose an Agent or Supervisor</option>
-                              {teams
-                                .find((team) => team.id === handoffTeamId)
-                                ?.members.map((member) => (
-                                  <option key={member.userId} value={member.userId}>
-                                    {member.membership.user.name}
-                                  </option>
-                                ))}
-                            </select>
-                          </label>
-                          <label className="md:col-span-4 hf-label">
-                            Handoff reason
-                            <select
-                              className="hf-select"
-                              value={handoffReason}
-                              onChange={(event) => setHandoffReason(event.target.value)}
-                            >
-                              <option value="">Choose a reason</option>
-                              <option value="CUSTOMER_EXPERTISE">Customer expertise</option>
-                              <option value="CONTINUITY">Continuity</option>
-                              <option value="URGENT_PRIORITY">Urgent priority</option>
-                              <option value="WORKLOAD_BALANCE">Workload balance</option>
-                              <option value="OTHER">Other</option>
-                            </select>
-                          </label>
-                          <div className="col-span-12">
-                            <button
-                              type="button"
-                              className="hf-button-outline-primary"
-                              disabled={busy || !handoffTeamId || !handoffUserId || !handoffReason}
-                              onClick={() => void handoffTicket()}
-                            >
-                              Hand off ticket
-                            </button>
-                          </div>
-                        </div>
-                      </fieldset>
-                    )}
-                    {canUpdate && tags.length > 0 && (
-                      <label className="md:col-span-6 hf-label">
-                        Tags
-                        <select
-                          className="hf-select"
-                          multiple
-                          onChange={(event) =>
-                            void updateTicket(
-                              {
-                                tagIds: Array.from(
-                                  event.currentTarget.selectedOptions,
-                                  (option) => option.value,
-                                ),
-                              },
-                              'Ticket tags updated.',
-                            )
-                          }
-                          value={selected.tags.map(({ tag }) => tag.id)}
-                        >
-                          {tags.map((tag) => (
-                            <option key={tag.id} value={tag.id}>
-                              {tag.name}
-                            </option>
-                          ))}
-                        </select>
+                    <form
+                      className="flex flex-wrap gap-2 mt-3"
+                      onSubmit={(event) => void manageTag(event)}
+                    >
+                      <label className="sr-only" htmlFor="new-tag">
+                        Create organization tag
                       </label>
-                    )}
-                  </div>
-                  {canManageTags && (
-                    <>
-                      <div className="flex flex-wrap gap-2 mt-3" aria-label="Organization tags">
-                        {tags.map((tag) => (
-                          <span
-                            className="hf-badge inline-flex items-center gap-1"
-                            key={tag.id}
-                            style={{ backgroundColor: tag.color }}
-                          >
-                            {tag.name}
-                            <button
-                              aria-label={`Delete ${tag.name} tag`}
-                              className="hf-close hf-close hf-close-white"
-                              disabled={busy}
-                              onClick={() => void deleteTag(tag.id)}
-                              type="button"
-                            />
-                          </span>
-                        ))}
-                      </div>
-                      <form
-                        className="flex flex-wrap gap-2 mt-3"
-                        onSubmit={(event) => void manageTag(event)}
+                      <input
+                        className="hf-input"
+                        id="new-tag"
+                        maxLength={40}
+                        name="name"
+                        placeholder="New organization tag"
+                        required
+                        style={{ maxWidth: 220 }}
+                      />
+                      <select
+                        aria-label="Tag color"
+                        className="hf-select"
+                        name="color"
+                        style={{ maxWidth: 150 }}
                       >
-                        <label className="sr-only" htmlFor="new-tag">
-                          Create organization tag
-                        </label>
+                        <option value="#6b7280">Gray</option>
+                        <option value="#dc2626">Red</option>
+                        <option value="#d97706">Amber</option>
+                        <option value="#059669">Green</option>
+                        <option value="#2563eb">Blue</option>
+                        <option value="#7c3aed">Purple</option>
+                      </select>
+                      <button className="hf-button-outline-secondary" disabled={busy} type="submit">
+                        Add tag
+                      </button>
+                    </form>
+                  </>
+                )}
+                {canUpdate && (
+                  <details className="mt-3">
+                    <summary className="hf-button-link px-0">Edit ticket details</summary>
+                    <form
+                      className="grid grid-cols-12 gap-2 mt-1"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const data = new FormData(event.currentTarget);
+                        void updateTicket(
+                          { title: data.get('title'), description: data.get('description') },
+                          'Ticket details saved.',
+                        );
+                      }}
+                    >
+                      <label className="col-span-12 hf-label">
+                        Subject
                         <input
-                          className="hf-input"
-                          id="new-tag"
-                          maxLength={40}
-                          name="name"
-                          placeholder="New organization tag"
+                          className="hf-input mt-1"
+                          key={`${selected.id}-title`}
+                          defaultValue={selected.title}
+                          maxLength={180}
+                          name="title"
                           required
-                          style={{ maxWidth: 220 }}
                         />
-                        <select
-                          aria-label="Tag color"
-                          className="hf-select"
-                          name="color"
-                          style={{ maxWidth: 150 }}
-                        >
-                          <option value="#6b7280">Gray</option>
-                          <option value="#dc2626">Red</option>
-                          <option value="#d97706">Amber</option>
-                          <option value="#059669">Green</option>
-                          <option value="#2563eb">Blue</option>
-                          <option value="#7c3aed">Purple</option>
-                        </select>
-                        <button
-                          className="hf-button-outline-secondary"
-                          disabled={busy}
-                          type="submit"
-                        >
-                          Add tag
-                        </button>
-                      </form>
-                    </>
-                  )}
-                  {canUpdate && (
-                    <details className="mt-3">
-                      <summary className="hf-button-link px-0">Edit ticket details</summary>
-                      <form
-                        className="grid grid-cols-12 gap-2 mt-1"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          const data = new FormData(event.currentTarget);
-                          void updateTicket(
-                            { title: data.get('title'), description: data.get('description') },
-                            'Ticket details saved.',
-                          );
-                        }}
-                      >
-                        <label className="col-span-12 hf-label">
-                          Subject
-                          <input
-                            className="hf-input mt-1"
-                            key={`${selected.id}-title`}
-                            defaultValue={selected.title}
-                            maxLength={180}
-                            name="title"
-                            required
-                          />
-                        </label>
-                        <label className="col-span-12 hf-label">
-                          Description
-                          <textarea
-                            className="hf-input mt-1"
-                            key={`${selected.id}-description`}
-                            defaultValue={selected.description}
-                            maxLength={8000}
-                            name="description"
-                            required
-                            rows={3}
-                          />
-                        </label>
-                        <div className="col-span-12">
-                          <button
-                            className="hf-button-outline-primary"
-                            disabled={busy}
-                            type="submit"
-                          >
-                            Save details
-                          </button>
-                        </div>
-                      </form>
-                    </details>
-                  )}
-                  <h3 className="text-lg font-semibold tracking-tight mt-4">
-                    Conversation and replies
-                  </h3>
-                  <div className="flex flex-col gap-3 gap-2">
-                    {selected.replies.map((reply) => (
-                      <article
-                        className={`border rounded-xl p-3 ${reply.visibility === 'INTERNAL' ? 'bg-warning-subtle' : 'bg-light'}`}
-                        key={reply.id}
-                      >
-                        <div className="flex justify-between gap-2">
-                          <strong>{reply.author?.name ?? 'Support'}</strong>
-                          <span className="hf-badge bg-slate-600 text-white">
-                            {reply.visibility === 'INTERNAL' ? 'Internal note' : 'Customer reply'}
-                          </span>
-                        </div>
-                        {selected.events && (
-                          <details className="mt-3">
-                            <summary className="font-semibold">Ticket activity</summary>
-                            <ol className="hf-list-flush mt-2">
-                              {selected.events.map((item) => (
-                                <li className="hf-list-item px-0" key={item.id}>
-                                  {item.summary}
-                                  <span className="block text-sm text-secondary">
-                                    {new Date(item.createdAt).toLocaleString()}
-                                  </span>
-                                </li>
-                              ))}
-                            </ol>
-                          </details>
-                        )}
-                        <p className="mb-1 mt-2" style={{ whiteSpace: 'pre-wrap' }}>
-                          {reply.body}
-                        </p>
-                        {reply.attachments?.map((attachment) => (
-                          <button
-                            className="hf-button-link hf-button-sm p-0 me-3"
-                            key={attachment.id}
-                            onClick={() =>
-                              void downloadTicketAttachment(
-                                `/api/v1/organizations/${organizationId}/tickets/${selected.id}/attachments/${attachment.id}/download`,
-                                attachment.fileName,
-                              ).catch((cause: unknown) =>
-                                setError(
-                                  cause instanceof Error
-                                    ? cause.message
-                                    : 'Could not download attachment.',
-                                ),
-                              )
-                            }
-                            type="button"
-                          >
-                            {attachment.fileName} ({Math.ceil(attachment.byteSize / 1024)} KB)
-                          </button>
-                        ))}
-                        <time className="text-sm text-secondary">
-                          {new Date(reply.createdAt).toLocaleString()}
-                        </time>
-                      </article>
-                    ))}
-                  </div>
-                  <section
-                    className="border rounded-xl p-3 mt-3"
-                    aria-labelledby="cobrowsing-heading"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <h3
-                          className="text-base font-semibold tracking-tight mb-1"
-                          id="cobrowsing-heading"
-                        >
-                          Co-browsing consent
-                        </h3>
-                        <p className="text-sm text-secondary mb-0">
-                          Consent and audit foundations only. Browser capture and screen sharing are
-                          not active.
-                        </p>
-                      </div>
-                      {canUpdate && (
-                        <button
-                          className="hf-button-outline-primary hf-button-sm"
-                          disabled={
-                            busy ||
-                            (coBrowsingForTicketId === selected.id &&
-                              coBrowsingRequests.some((item) =>
-                                ['REQUESTED', 'CONSENTED'].includes(item.status),
-                              ))
-                          }
-                          onClick={() => void requestCoBrowsing()}
-                          type="button"
-                        >
-                          Request customer consent
-                        </button>
-                      )}
-                    </div>
-                    {coBrowsingForTicketId === selected.id &&
-                      coBrowsingRequests.map((item) => (
-                        <div
-                          className="flex flex-wrap justify-between items-center gap-2 border-t mt-2 pt-2"
-                          key={item.id}
-                        >
-                          <span className="text-sm">
-                            {item.status} · expires {new Date(item.expiresAt).toLocaleString()}
-                          </span>
-                          {canUpdate && ['REQUESTED', 'CONSENTED'].includes(item.status) && (
-                            <button
-                              className="hf-button-outline-secondary hf-button-sm"
-                              disabled={busy}
-                              onClick={() => void closeCoBrowsing(item.id)}
-                              type="button"
-                            >
-                              Close request
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                  </section>
-                  {canUpdate && (
-                    <form className="mt-3" onSubmit={(event) => void addReply(event)}>
-                      <label className="hf-label w-full">
-                        Reply or note
+                      </label>
+                      <label className="col-span-12 hf-label">
+                        Description
                         <textarea
                           className="hf-input mt-1"
+                          key={`${selected.id}-description`}
+                          defaultValue={selected.description}
                           maxLength={8000}
-                          minLength={1}
-                          name="body"
+                          name="description"
                           required
-                          rows={4}
-                          onFocus={() => {
-                            void claimEdit(selected.id);
-                            void setTyping(selected.id, true);
-                          }}
-                          onBlur={() => {
-                            void releaseEdit(selected.id);
-                            void setTyping(selected.id, false);
-                            setCollisionHolder('');
-                          }}
-                          onChange={() => {
-                            void setTyping(selected.id, true);
-                          }}
+                          rows={3}
                         />
                       </label>
-                      {typingUsers.length > 0 && (
-                        <p className="text-sm text-secondary">
-                          {typingUsers.length} teammate(s) typing a reply.
-                        </p>
-                      )}
-                      {collisionHolder && (
-                        <p className="text-sm text-amber-800">
-                          This ticket is currently being edited by another teammate (lock holder{' '}
-                          {collisionHolder}).
-                        </p>
-                      )}
-                      <label className="hf-label w-full text-sm text-secondary">
-                        Staff user UUIDs to mention (internal notes only, comma-separated)
-                        <input
-                          className="hf-input"
-                          name="mentionUserIds"
-                          placeholder="Staff UUIDs"
-                        />
-                      </label>
-                      <label className="hf-label w-full">
-                        Attach files (PDF, PNG, JPG, JPEG, WEBP or TXT; up to 10 MiB each and 25 MiB
-                        total per message)
-                        <input
-                          accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/png,image/jpeg,image/webp,text/plain"
-                          className="hf-input"
-                          disabled={busy}
-                          multiple
-                          name="attachments"
-                          type="file"
-                        />
-                      </label>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <select
-                          aria-label="Reply visibility"
-                          className="hf-select"
-                          name="visibility"
-                          style={{ maxWidth: 220 }}
-                        >
-                          <option value="PUBLIC">Customer-visible reply</option>
-                          <option value="INTERNAL">Internal note</option>
-                        </select>
-                        <button className="hf-button primary-button" disabled={busy} type="submit">
-                          Add reply
+                      <div className="col-span-12">
+                        <button className="hf-button-outline-primary" disabled={busy} type="submit">
+                          Save details
                         </button>
                       </div>
                     </form>
-                  )}
-                </>
-              )}
-            </section>
-          </div>
-        </section>
-      </main>
-    </div>
+                  </details>
+                )}
+                <h3 className="text-lg font-semibold tracking-tight mt-4">
+                  Conversation and replies
+                </h3>
+                <div className="flex flex-col gap-3 gap-2">
+                  {selected.replies.map((reply) => (
+                    <article
+                      className={`border rounded-xl p-3 ${reply.visibility === 'INTERNAL' ? 'bg-warning-subtle' : 'bg-light'}`}
+                      key={reply.id}
+                    >
+                      <div className="flex justify-between gap-2">
+                        <strong>{reply.author?.name ?? 'Support'}</strong>
+                        <span className="hf-badge bg-slate-600 text-white">
+                          {reply.visibility === 'INTERNAL' ? 'Internal note' : 'Customer reply'}
+                        </span>
+                      </div>
+                      {selected.events && (
+                        <details className="mt-3">
+                          <summary className="font-semibold">Ticket activity</summary>
+                          <ol className="hf-list-flush mt-2">
+                            {selected.events.map((item) => (
+                              <li className="hf-list-item px-0" key={item.id}>
+                                {item.summary}
+                                <span className="block text-sm text-secondary">
+                                  {new Date(item.createdAt).toLocaleString()}
+                                </span>
+                              </li>
+                            ))}
+                          </ol>
+                        </details>
+                      )}
+                      <p className="mb-1 mt-2" style={{ whiteSpace: 'pre-wrap' }}>
+                        {reply.body}
+                      </p>
+                      {reply.attachments?.map((attachment) => (
+                        <button
+                          className="hf-button-link hf-button-sm p-0 me-3"
+                          key={attachment.id}
+                          onClick={() =>
+                            void downloadTicketAttachment(
+                              `/api/v1/organizations/${organizationId}/tickets/${selected.id}/attachments/${attachment.id}/download`,
+                              attachment.fileName,
+                            ).catch((cause: unknown) =>
+                              setError(
+                                cause instanceof Error
+                                  ? cause.message
+                                  : 'Could not download attachment.',
+                              ),
+                            )
+                          }
+                          type="button"
+                        >
+                          {attachment.fileName} ({Math.ceil(attachment.byteSize / 1024)} KB)
+                        </button>
+                      ))}
+                      <time className="text-sm text-secondary">
+                        {new Date(reply.createdAt).toLocaleString()}
+                      </time>
+                    </article>
+                  ))}
+                </div>
+                <section
+                  className="border rounded-xl p-3 mt-3"
+                  aria-labelledby="cobrowsing-heading"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3
+                        className="text-base font-semibold tracking-tight mb-1"
+                        id="cobrowsing-heading"
+                      >
+                        Co-browsing consent
+                      </h3>
+                      <p className="text-sm text-secondary mb-0">
+                        Consent and audit foundations only. Browser capture and screen sharing are
+                        not active.
+                      </p>
+                    </div>
+                    {canUpdate && (
+                      <button
+                        className="hf-button-outline-primary hf-button-sm"
+                        disabled={
+                          busy ||
+                          (coBrowsingForTicketId === selected.id &&
+                            coBrowsingRequests.some((item) =>
+                              ['REQUESTED', 'CONSENTED'].includes(item.status),
+                            ))
+                        }
+                        onClick={() => void requestCoBrowsing()}
+                        type="button"
+                      >
+                        Request customer consent
+                      </button>
+                    )}
+                  </div>
+                  {coBrowsingForTicketId === selected.id &&
+                    coBrowsingRequests.map((item) => (
+                      <div
+                        className="flex flex-wrap justify-between items-center gap-2 border-t mt-2 pt-2"
+                        key={item.id}
+                      >
+                        <span className="text-sm">
+                          {item.status} · expires {new Date(item.expiresAt).toLocaleString()}
+                        </span>
+                        {canUpdate && ['REQUESTED', 'CONSENTED'].includes(item.status) && (
+                          <button
+                            className="hf-button-outline-secondary hf-button-sm"
+                            disabled={busy}
+                            onClick={() => void closeCoBrowsing(item.id)}
+                            type="button"
+                          >
+                            Close request
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                </section>
+                {canUpdate && (
+                  <form className="mt-3" onSubmit={(event) => void addReply(event)}>
+                    <label className="hf-label w-full">
+                      Reply or note
+                      <textarea
+                        className="hf-input mt-1"
+                        maxLength={8000}
+                        minLength={1}
+                        name="body"
+                        required
+                        rows={4}
+                        onFocus={() => {
+                          void claimEdit(selected.id);
+                          void setTyping(selected.id, true);
+                        }}
+                        onBlur={() => {
+                          void releaseEdit(selected.id);
+                          void setTyping(selected.id, false);
+                          setCollisionHolder('');
+                        }}
+                        onChange={() => {
+                          void setTyping(selected.id, true);
+                        }}
+                      />
+                    </label>
+                    {typingUsers.length > 0 && (
+                      <p className="text-sm text-secondary">
+                        {typingUsers.length} teammate(s) typing a reply.
+                      </p>
+                    )}
+                    {collisionHolder && (
+                      <p className="text-sm text-amber-800">
+                        This ticket is currently being edited by another teammate (lock holder{' '}
+                        {collisionHolder}).
+                      </p>
+                    )}
+                    <label className="hf-label w-full text-sm text-secondary">
+                      Staff user UUIDs to mention (internal notes only, comma-separated)
+                      <input className="hf-input" name="mentionUserIds" placeholder="Staff UUIDs" />
+                    </label>
+                    <label className="hf-label w-full">
+                      Attach files (PDF, PNG, JPG, JPEG, WEBP or TXT; up to 10 MiB each and 25 MiB
+                      total per message)
+                      <input
+                        accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/png,image/jpeg,image/webp,text/plain"
+                        className="hf-input"
+                        disabled={busy}
+                        multiple
+                        name="attachments"
+                        type="file"
+                      />
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label="Reply visibility"
+                        className="hf-select"
+                        name="visibility"
+                        style={{ maxWidth: 220 }}
+                      >
+                        <option value="PUBLIC">Customer-visible reply</option>
+                        <option value="INTERNAL">Internal note</option>
+                      </select>
+                      <button className="hf-button primary-button" disabled={busy} type="submit">
+                        Add reply
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      </section>
+    </main>
   );
 }

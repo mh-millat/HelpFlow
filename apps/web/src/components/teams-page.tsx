@@ -149,7 +149,7 @@ export function TeamsPage() {
     }
   }
   return (
-    <main className="container py-4">
+    <main className="w-full py-2">
       <h1 className="text-2xl font-bold tracking-tight">Team collaboration</h1>
       <p className="text-secondary">
         Manage support teams, short-lived presence, and your notification preferences.

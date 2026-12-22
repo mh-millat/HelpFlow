@@ -100,7 +100,7 @@ export function PublicHelpCenter({
   }, [load]);
 
   return (
-    <main className="container py-4 py-lg-5" style={{ maxWidth: 960 }}>
+    <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
       <header className="text-center mb-4 lg:mb-5">
         <Link className="text-sm no-underline" href="/">
           HelpFlow

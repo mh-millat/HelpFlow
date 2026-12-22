@@ -179,285 +179,207 @@ export function WorkspacePage() {
     );
 
   return (
-    <div className="app-shell min-h-screen flex flex-col md:flex-row">
-      <aside className="sidebar flex flex-col p-3 lg:p-4">
-        <Link aria-label="HelpFlow home" className="flex items-center gap-2 mb-4" href="/">
-          <span aria-hidden="true" className="brand-mark">
-            H
+    <main className="w-full space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold tracking-tight mb-0">Organization workspace</h1>
+      </div>
+      {error && (
+        <div className="hf-alert-danger" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="hf-alert-success" role="status">
+          {notice}
+        </div>
+      )}
+      {!user.emailVerified && (
+        <div className="hf-alert-warning" role="status">
+          <span>
+            Email verification is pending. Verify your email before creating or joining an
+            organization.
           </span>
-          <span className="brand-name">HelpFlow</span>
-        </Link>
-        <nav aria-label="Main navigation" className="sidebar-nav">
-          <Link
-            aria-current="page"
-            className="sidebar-link active block px-3 py-2"
-            href="/workspace"
+          {process.env.NODE_ENV === 'development' && (
+            <>
+              {' '}
+              <Link className="underline font-medium" href="/dev-emails">
+                Open local email preview
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+      <section className="flex flex-col gap-4">
+        <ApiConnectionPanel />
+        <section aria-labelledby="profile-heading" className="panel p-3 lg:p-4">
+          <h2 className="text-xl font-semibold tracking-tight" id="profile-heading">
+            Account profile
+          </h2>
+          <form
+            className="grid grid-cols-12 gap-3 items-end"
+            onSubmit={(event) =>
+              void action(
+                event,
+                () =>
+                  request('/api/v1/auth/profile', {
+                    method: 'POST',
+                    body: JSON.stringify({ name: user.name }),
+                  }),
+                'Profile saved.',
+              )
+            }
           >
-            Organizations
-          </Link>
-          <Link className="sidebar-link block px-3 py-2 mt-1" href="/security">
-            Account security
-          </Link>
-          <Link className="sidebar-link block px-3 py-2 mt-1" href="/customers">
-            Customers
-          </Link>
-          <Link className="sidebar-link block px-3 py-2 mt-1" href="/inbox">
-            Shared inbox
-          </Link>
-          {active && ['OWNER', 'ADMIN', 'SUPERVISOR', 'VIEWER'].includes(active.role) && (
-            <Link className="sidebar-link block px-3 py-2 mt-1" href="/analytics">
-              Analytics
-            </Link>
-          )}
-          {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link block px-3 py-2 mt-1" href="/billing">
-              Billing and usage
-            </Link>
-          )}
-          {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link block px-3 py-2 mt-1" href="/channels">
-              Channel connections
-            </Link>
-          )}
-          {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link block px-3 py-2 mt-1" href="/api-keys">
-              API keys
-            </Link>
-          )}
-          {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link block px-3 py-2 mt-1" href="/webhooks">
-              Webhooks
-            </Link>
-          )}
-          {active && ['OWNER', 'ADMIN'].includes(active.role) && (
-            <Link className="sidebar-link block px-3 py-2 mt-1" href="/audit">
-              Audit events
-            </Link>
-          )}
-          {active?.role === 'OWNER' && (
-            <Link className="sidebar-link block px-3 py-2 mt-1" href="/custom-roles">
-              Custom roles
-            </Link>
-          )}
-          {active?.role === 'OWNER' && (
-            <Link className="sidebar-link block px-3 py-2 mt-1" href="/organization-settings">
-              Branding and domains
-            </Link>
-          )}
-        </nav>
-        <div className="mt-auto pt-4 text-sm text-secondary">Signed in as {user.name}</div>
-      </aside>
-      <main className="main-content grow p-3 lg:p-4">
-        <header className="topbar flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3 px-lg-4">
-          <h1 className="text-lg font-semibold tracking-tight mb-0">Organization workspace</h1>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-secondary">{user.email}</span>
-            <button
-              className="hf-button-outline-secondary hf-button-sm"
-              disabled={busy}
-              onClick={() =>
-                void action(
-                  undefined,
-                  () => request('/api/v1/auth/logout', { method: 'POST' }),
-                  'Signed out.',
-                )
-              }
-              type="button"
-            >
-              Sign out
-            </button>
-          </div>
-        </header>
-        {error && (
-          <div className="hf-alert-danger mt-3" role="alert">
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="hf-alert-success mt-3" role="status">
-            {notice}
-          </div>
-        )}
-        {!user.emailVerified && (
-          <div className="hf-alert-warning mt-3" role="status">
-            Verify your email before creating or joining an organization. Check the local
-            development email sink.
-          </div>
-        )}
-        <section className="mx-auto mt-4 flex flex-col gap-3 gap-4" style={{ maxWidth: 1120 }}>
-          <ApiConnectionPanel />
-          <section aria-labelledby="profile-heading" className="panel p-3 lg:p-4">
-            <h2 className="text-xl font-semibold tracking-tight" id="profile-heading">
-              Account profile
-            </h2>
-            <form
-              className="grid grid-cols-12 gap-3 items-end"
-              onSubmit={(event) =>
-                void action(
-                  event,
-                  () =>
-                    request('/api/v1/auth/profile', {
-                      method: 'POST',
-                      body: JSON.stringify({ name: user.name }),
-                    }),
-                  'Profile saved.',
-                )
-              }
-            >
-              <label className="md:col-span-6 hf-label">
-                Display name
-                <input
-                  className="hf-input mt-1"
-                  maxLength={120}
-                  onChange={(event) => setUser({ ...user, name: event.target.value })}
-                  required
-                  value={user.name}
-                />
-              </label>
-              <div className="md:col-span-6">
-                <button className="hf-button primary-button" disabled={busy} type="submit">
-                  Save profile
-                </button>
-              </div>
-            </form>
-          </section>
-          <section aria-labelledby="sessions-heading" className="panel p-3 lg:p-4">
-            <h2 className="text-xl font-semibold tracking-tight" id="sessions-heading">
-              Active sessions
-            </h2>
-            {sessions.length === 0 ? (
-              <p className="text-secondary">Loading active sessions…</p>
-            ) : (
-              <ul className="hf-list">
-                {sessions.map((session) => (
-                  <li
-                    className="hf-list-item flex flex-wrap items-center justify-between gap-2"
-                    key={session.id}
-                  >
-                    <span>
-                      Signed in {new Date(session.createdAt).toLocaleString()} · expires{' '}
-                      {new Date(session.expiresAt).toLocaleString()}{' '}
-                      {session.current && <strong>(current)</strong>}
-                    </span>
-                    {!session.current && (
-                      <button
-                        className="hf-button-outline-danger hf-button-sm"
-                        disabled={busy}
-                        onClick={() =>
-                          void action(
-                            undefined,
-                            () =>
-                              request(`/api/v1/auth/sessions/${session.id}/revoke`, {
-                                method: 'POST',
-                              }),
-                            'Session revoked.',
-                          )
-                        }
-                        type="button"
-                      >
-                        Revoke
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section aria-labelledby="org-heading" className="panel p-3 lg:p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="eyebrow mb-2">Your memberships</p>
-                <h2 className="text-xl font-semibold tracking-tight mb-0" id="org-heading">
-                  Organizations
-                </h2>
-              </div>
-              {organizations.length > 0 && (
-                <label className="hf-label mb-0">
-                  Active organization
-                  <select
-                    aria-label="Active organization"
-                    className="hf-select mt-1"
-                    onChange={(event) => setActiveId(event.target.value)}
-                    value={activeId}
-                  >
-                    {organizations.map((organization) => (
-                      <option key={organization.id} value={organization.id}>
-                        {organization.name} · {organization.role}
-                        {organization.deletedAt ? ' · deleted, recoverable' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-            {active?.deletedAt && active.role === 'OWNER' && (
-              <div className="hf-alert-warning mt-3" role="status">
-                This organization is soft-deleted and its records are retained.{' '}
-                <Link
-                  href={`/organization-deletion?organizationId=${encodeURIComponent(active.id)}`}
-                >
-                  Review recovery options
-                </Link>
-              </div>
-            )}
-            {organizations.length === 0 && (
-              <p className="mt-3 text-secondary">
-                You do not belong to an organization yet. Create one or accept an invitation.
-              </p>
-            )}
-            <form
-              className="grid grid-cols-12 gap-2 mt-2"
-              onSubmit={(event) =>
-                void action(
-                  event,
-                  async () => {
-                    const result = await request<{ organization: Organization }>(
-                      '/api/v1/organizations',
-                      { method: 'POST', body: JSON.stringify({ name: organizationName }) },
-                    );
-                    setActiveId(result.organization.id);
-                  },
-                  'Organization created.',
-                )
-              }
-            >
-              <label className="md:col-span-8 hf-label">
-                Create an organization
-                <input
-                  className="hf-input mt-1"
-                  maxLength={120}
-                  minLength={2}
-                  onChange={(event) => setOrganizationName(event.target.value)}
-                  required
-                  value={organizationName}
-                />
-              </label>
-              <div className="md:col-span-4 flex items-end">
-                <button
-                  className="hf-button primary-button mb-3"
-                  disabled={busy || !user.emailVerified}
-                >
-                  Create workspace
-                </button>
-              </div>
-            </form>
-            {active && (
-              <OrganizationDetail
-                active={active}
-                busy={busy}
-                invitations={active.deletedAt ? [] : invitations}
-                members={active.deletedAt ? [] : members}
-                inviteEmail={inviteEmail}
-                inviteRole={inviteRole}
-                setInviteEmail={setInviteEmail}
-                setInviteRole={setInviteRole}
-                onAction={action}
+            <label className="md:col-span-6 hf-label">
+              Display name
+              <input
+                className="hf-input mt-1"
+                maxLength={120}
+                onChange={(event) => setUser({ ...user, name: event.target.value })}
+                required
+                value={user.name}
               />
-            )}
-          </section>
+            </label>
+            <div className="md:col-span-6">
+              <button className="hf-button primary-button" disabled={busy} type="submit">
+                Save profile
+              </button>
+            </div>
+          </form>
         </section>
-      </main>
-    </div>
+        <section aria-labelledby="sessions-heading" className="panel p-3 lg:p-4">
+          <h2 className="text-xl font-semibold tracking-tight" id="sessions-heading">
+            Active sessions
+          </h2>
+          {sessions.length === 0 ? (
+            <p className="text-secondary">Loading active sessions…</p>
+          ) : (
+            <ul className="hf-list">
+              {sessions.map((session) => (
+                <li
+                  className="hf-list-item flex flex-wrap items-center justify-between gap-2"
+                  key={session.id}
+                >
+                  <span>
+                    Signed in {new Date(session.createdAt).toLocaleString()} · expires{' '}
+                    {new Date(session.expiresAt).toLocaleString()}{' '}
+                    {session.current && <strong>(current)</strong>}
+                  </span>
+                  {!session.current && (
+                    <button
+                      className="hf-button-outline-danger hf-button-sm"
+                      disabled={busy}
+                      onClick={() =>
+                        void action(
+                          undefined,
+                          () =>
+                            request(`/api/v1/auth/sessions/${session.id}/revoke`, {
+                              method: 'POST',
+                            }),
+                          'Session revoked.',
+                        )
+                      }
+                      type="button"
+                    >
+                      Revoke
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section aria-labelledby="org-heading" className="panel p-3 lg:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="eyebrow mb-2">Your memberships</p>
+              <h2 className="text-xl font-semibold tracking-tight mb-0" id="org-heading">
+                Organizations
+              </h2>
+            </div>
+            {organizations.length > 0 && (
+              <label className="hf-label mb-0">
+                Active organization
+                <select
+                  aria-label="Active organization"
+                  className="hf-select mt-1"
+                  onChange={(event) => setActiveId(event.target.value)}
+                  value={activeId}
+                >
+                  {organizations.map((organization) => (
+                    <option key={organization.id} value={organization.id}>
+                      {organization.name} · {organization.role}
+                      {organization.deletedAt ? ' · deleted, recoverable' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {active?.deletedAt && active.role === 'OWNER' && (
+            <div className="hf-alert-warning mt-3" role="status">
+              This organization is soft-deleted and its records are retained.{' '}
+              <Link href={`/organization-deletion?organizationId=${encodeURIComponent(active.id)}`}>
+                Review recovery options
+              </Link>
+            </div>
+          )}
+          {organizations.length === 0 && (
+            <p className="mt-3 text-secondary">
+              You do not belong to an organization yet. Create one or accept an invitation.
+            </p>
+          )}
+          <form
+            className="grid grid-cols-12 gap-2 mt-2"
+            onSubmit={(event) =>
+              void action(
+                event,
+                async () => {
+                  const result = await request<{ organization: Organization }>(
+                    '/api/v1/organizations',
+                    { method: 'POST', body: JSON.stringify({ name: organizationName }) },
+                  );
+                  setActiveId(result.organization.id);
+                },
+                'Organization created.',
+              )
+            }
+          >
+            <label className="md:col-span-8 hf-label">
+              Create an organization
+              <input
+                className="hf-input mt-1"
+                maxLength={120}
+                minLength={2}
+                onChange={(event) => setOrganizationName(event.target.value)}
+                required
+                value={organizationName}
+              />
+            </label>
+            <div className="md:col-span-4 flex items-end">
+              <button
+                className="hf-button primary-button mb-3"
+                disabled={busy || !user.emailVerified}
+              >
+                Create workspace
+              </button>
+            </div>
+          </form>
+          {active && (
+            <OrganizationDetail
+              active={active}
+              busy={busy}
+              invitations={active.deletedAt ? [] : invitations}
+              members={active.deletedAt ? [] : members}
+              inviteEmail={inviteEmail}
+              inviteRole={inviteRole}
+              setInviteEmail={setInviteEmail}
+              setInviteRole={setInviteRole}
+              onAction={action}
+            />
+          )}
+        </section>
+      </section>
+    </main>
   );
 }
 
@@ -667,7 +589,7 @@ function OrganizationDetail(props: {
                     method: 'POST',
                     body: JSON.stringify({ email: props.inviteEmail, role: props.inviteRole }),
                   }),
-                'Invitation sent to the configured development email sink.',
+                'Invitation sent. In local development, the message is written to the local email sink.',
               )
             }
           >

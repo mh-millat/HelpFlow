@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
@@ -79,12 +80,16 @@ export function OidcMfaContinue() {
   }
 
   return (
-    <main className="auth-layout w-full px-3 flex items-center justify-center p-3 md:p-5">
+    <main className="auth-layout w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center py-6 md:py-10">
       <section aria-labelledby="sso-mfa-title" className="auth-card panel p-4 md:p-5">
-        <Link aria-label="HelpFlow home" className="flex items-center gap-2 mb-4" href="/">
-          <span aria-hidden="true" className="brand-mark">
-            H
-          </span>
+        <Link aria-label="HelpFlow home" className="inline-flex items-center gap-2.5 mb-4" href="/">
+          <Image
+            alt="HelpFlow"
+            className="h-6 w-6 sm:h-7 sm:w-7 shrink-0 rounded-lg object-contain"
+            height={28}
+            src="/images/logo.png"
+            width={28}
+          />
           <span className="brand-name">HelpFlow</span>
         </Link>
         <p className="eyebrow mb-2">Organization SSO</p>

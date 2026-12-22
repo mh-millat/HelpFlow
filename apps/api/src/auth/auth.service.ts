@@ -9,7 +9,7 @@ import {
 import { AccountStatus, MfaChallengePurpose } from '../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { EmailSender } from './email-sender';
+import { DevelopmentEmailSink, EmailSender, renderBrandedEmailHtml } from './email-sender';
 import { createSecret, hashPassword, hashSecret, normalizeEmail, verifyPassword } from './security';
 import {
   createRecoveryCodes,
@@ -135,6 +135,52 @@ export class AuthService {
       };
     }
     return this.createSession(user);
+  }
+
+  async createDevInboxScope(emailInput: string): Promise<string> {
+    if (process.env.NODE_ENV === 'production') {
+      throw new NotFoundException();
+    }
+    const email = normalizeEmail(emailInput);
+    const scopeToken = createSecret();
+    await this.redis.setExpiring(`dev:email-inbox:${hashSecret(scopeToken)}`, email, 30 * 60);
+    return scopeToken;
+  }
+
+  async listDevEmails(scopeToken: string | undefined, sessionToken?: string) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new NotFoundException();
+    }
+    let email: string | null = null;
+    if (scopeToken) {
+      email = await this.redis.getValue(`dev:email-inbox:${hashSecret(scopeToken)}`);
+    }
+    if (!email && sessionToken) {
+      const session = await this.prisma.session.findUnique({
+        where: { tokenHash: hashSecret(sessionToken) },
+        select: {
+          expiresAt: true,
+          revokedAt: true,
+          user: { select: { email: true, status: true } },
+        },
+      });
+      if (
+        session &&
+        !session.revokedAt &&
+        session.expiresAt > new Date() &&
+        session.user.status === AccountStatus.ACTIVE
+      ) {
+        email = session.user.email;
+      }
+    }
+    if (!email) {
+      return { enabled: true, email: null, emails: [] };
+    }
+    if (!(this.email instanceof DevelopmentEmailSink)) {
+      return { enabled: false, email: null, emails: [] };
+    }
+    const emails = await this.email.listForRecipient(email);
+    return { enabled: true, email, emails };
   }
 
   async completeOidcLogin(userId: string, organizationId: string) {
@@ -525,11 +571,23 @@ export class AuthService {
           expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000),
         },
       });
+      const resetUrl = this.webUrl(
+        `/reset-password#email=${encodeURIComponent(user.email)}&token=${token}`,
+      );
       await this.email.send({
         to: user.email,
         subject: 'Reset your HelpFlow password',
-        text: `Reset your password: ${this.webUrl(`/reset-password#email=${encodeURIComponent(user.email)}&token=${token}`)}`,
-        html: `<p>A password reset was requested.</p><p><a href="${this.webUrl(`/reset-password#email=${encodeURIComponent(user.email)}&token=${token}`)}">Reset password</a></p>`,
+        text: `Reset your HelpFlow password within ${RESET_MINUTES} minutes: ${resetUrl}`,
+        html: renderBrandedEmailHtml({
+          title: 'Reset your HelpFlow password',
+          paragraphs: [
+            'A password reset was requested for your HelpFlow account.',
+            `This link expires in ${RESET_MINUTES} minutes and can be used once.`,
+          ],
+          ctaLabel: 'Reset password',
+          ctaUrl: resetUrl,
+          footerNote: 'If you did not request a password reset, you can safely ignore this email.',
+        }),
       });
     }
     return { message: 'If an active account matches that email, a reset link has been sent.' };
@@ -606,8 +664,17 @@ export class AuthService {
     await this.email.send({
       to: email,
       subject: 'Verify your HelpFlow email',
-      text: `Verify your email by opening: ${url}`,
-      html: `<p>Verify your email to finish setting up HelpFlow.</p><p><a href="${url}">Verify email</a></p>`,
+      text: `Verify your HelpFlow email within ${EMAIL_VERIFY_HOURS} hours by opening: ${url}`,
+      html: renderBrandedEmailHtml({
+        title: 'Verify your HelpFlow email',
+        paragraphs: [
+          'Verify your email address to finish setting up your HelpFlow account.',
+          `This verification link expires in ${EMAIL_VERIFY_HOURS} hours and can be used once.`,
+        ],
+        ctaLabel: 'Verify email',
+        ctaUrl: url,
+        footerNote: 'If you did not create a HelpFlow account, you can safely ignore this email.',
+      }),
     });
   }
 

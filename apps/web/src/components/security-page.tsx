@@ -107,7 +107,7 @@ export default function SecurityPage() {
   }
 
   return (
-    <main className="container py-4" style={{ maxWidth: 960 }}>
+    <main className="w-full py-2">
       <h1 className="text-2xl font-bold tracking-tight">Account security</h1>
       <p className="text-secondary">
         Set up TOTP authentication and manage organization enforcement.

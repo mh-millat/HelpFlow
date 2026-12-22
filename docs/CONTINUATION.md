@@ -33,3 +33,11 @@ The remaining approved work requires unavailable services, external provider/acc
 ## Owner decision handling
 
 Do not edit prior answers. Q-021 baseline definitions are approved (option A), but production authority remains limited by documented formula boundaries and measured evidence. Q-022 defers billing provider/commercial enforcement. Q-026 provides a deployment direction without accounts or regions. Q-027 requires measured baselines. Record any genuinely new blocking owner choice in `QUESTION.md` and continue unrelated authorized work.
+
+## API development startup verification (2026-12-22)
+
+The API inherited `noEmit: true` from the root TypeScript base config while Nest watch expected `apps/api/dist/main.js`. The API tsconfig now explicitly enables emission; existing `outDir: ./dist` and Nest watch command remain unchanged. API build emitted `dist/main.js`; watch mode compiled with zero errors and started successfully; `/health` returned HTTP 200. Database/Redis were unavailable, so service-backed readiness and product behavior were not verified.
+
+## UI redesign continuation (2026-12-22)
+
+The shared web design system now applies consistent color, typography, surface, control, table, focus, and reduced-motion styles across existing routes. Feature routes without a legacy shell use role-filtered navigation based on read-only organization membership data; backend authorization remains authoritative. Root layout supplies the responsive HelpFlow footer and secure external developer portfolio link. Existing feature interactions and API wiring were retained. Approved Q-001 remains unchanged: Tailwind and Bootstrap coexist, with Tailwind utilities and shared tokens driving the visual system. `images/design.png` was inspected; no separate current dashboard screenshot is present. Web typecheck and lint passed (lint printed its existing Next pages-directory warning), and the web thread-pool tests passed (2). A root-level Vitest run failed health integration teardown because Redis at `127.0.0.1:6379` is unavailable (188 tests passed, 3 skipped); the isolated web suite passed. Browser viewport/accessibility review and production build remain unverified.

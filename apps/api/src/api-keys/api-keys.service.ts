@@ -78,51 +78,56 @@ export class ApiKeysService {
     )
       throw new BadRequestException('Choose one or more supported API scopes.');
     const secret = `hf_live_${createSecret()}`;
-    const key = await this.prisma.organizationApiKey.create({
-      data: {
-        organizationId,
-        createdByUserId,
-        name: name.trim(),
-        prefix: secret.slice(0, 16),
-        tokenHash: hashSecret(secret),
-        scopes,
-        expiresAt,
-      },
-      select: {
-        id: true,
-        name: true,
-        prefix: true,
-        scopes: true,
-        expiresAt: true,
-        createdAt: true,
-      },
-    });
-    await this.prisma.auditEvent.create({
-      data: {
-        organizationId,
-        actorUserId: createdByUserId,
-        action: 'api_key.created',
-        targetType: 'organization_api_key',
-        targetId: key.id,
-      },
+    const key = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.organizationApiKey.create({
+        data: {
+          organizationId,
+          createdByUserId,
+          name: name.trim(),
+          prefix: secret.slice(0, 16),
+          tokenHash: hashSecret(secret),
+          scopes,
+          expiresAt,
+        },
+        select: {
+          id: true,
+          name: true,
+          prefix: true,
+          scopes: true,
+          expiresAt: true,
+          createdAt: true,
+        },
+      });
+      await tx.auditEvent.create({
+        data: {
+          organizationId,
+          actorUserId: createdByUserId,
+          action: 'api_key.created',
+          targetType: 'organization_api_key',
+          targetId: created.id,
+        },
+      });
+      return created;
     });
     return { key, secret };
   }
 
   async revoke(organizationId: string, keyId: string, actorUserId: string) {
-    const result = await this.prisma.organizationApiKey.updateMany({
-      where: { id: keyId, organizationId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    if (result.count !== 1) throw new NotFoundException('API key not found.');
-    await this.prisma.auditEvent.create({
-      data: {
-        organizationId,
-        actorUserId,
-        action: 'api_key.revoked',
-        targetType: 'organization_api_key',
-        targetId: keyId,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.organizationApiKey.updateMany({
+        where: { id: keyId, organizationId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      if (result.count !== 1) throw new NotFoundException('API key not found.');
+      await tx.auditEvent.create({
+        data: {
+          organizationId,
+          actorUserId,
+          action: 'api_key.revoked',
+          targetType: 'organization_api_key',
+          targetId: keyId,
+        },
+      });
     });
     return { revoked: true };
   }

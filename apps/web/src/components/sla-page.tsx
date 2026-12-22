@@ -19,6 +19,7 @@ type RoutingProfile = {
   email: string;
   profile: { capacity: number; skills: string[]; languages: string[]; active: boolean };
 };
+type TeamOption = { id: string; name: string };
 type SlaTicket = {
   ticketId: string;
   status: string;
@@ -31,6 +32,12 @@ type Settings = {
   timezone: string;
   routingStrategy: 'LEAST_ACTIVE' | 'ROUND_ROBIN';
   weeklySchedule: Record<string, { start: string; end: string }>;
+  routingPolicy: {
+    teamId?: string;
+    channels?: string[];
+    priorities?: string[];
+    businessHoursOnly?: boolean;
+  };
 };
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${api}${path}`, {
@@ -50,10 +57,12 @@ export function SlaPage() {
     timezone: 'UTC',
     routingStrategy: 'LEAST_ACTIVE',
     weeklySchedule: {},
+    routingPolicy: {},
   });
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [tickets, setTickets] = useState<SlaTicket[]>([]);
   const [profiles, setProfiles] = useState<RoutingProfile[]>([]);
+  const [teams, setTeams] = useState<TeamOption[]>([]);
   const [profileUserId, setProfileUserId] = useState('');
   const [profileCapacity, setProfileCapacity] = useState(20);
   const [profileSkills, setProfileSkills] = useState('');
@@ -84,14 +93,16 @@ export function SlaPage() {
     if (!orgId) return;
     setError('');
     try {
-      const [nextSettings, nextPolicies, nextTickets] = await Promise.all([
+      const [nextSettings, nextPolicies, nextTickets, nextTeams] = await Promise.all([
         request<Settings>(`${root}/settings`),
         request<Policy[]>(`${root}/policies`),
         request<SlaTicket[]>(`${root}/tickets`),
+        request<TeamOption[]>(`/api/v1/organizations/${orgId}/teams`),
       ]);
       setSettings(nextSettings);
       setPolicies(nextPolicies);
       setTickets(nextTickets);
+      setTeams(nextTeams);
       if (manager) {
         const nextProfiles = await request<RoutingProfile[]>(`${root}/routing/profiles`);
         setProfiles(nextProfiles);
@@ -266,6 +277,96 @@ export function SlaPage() {
                   <option value="ROUND_ROBIN">Round robin</option>
                 </select>
               </label>
+              <fieldset className="border rounded p-3 my-3">
+                <legend className="float-none w-auto fs-6 px-2">
+                  Deterministic routing constraints
+                </legend>
+                <label className="form-label">
+                  Route to team
+                  <select
+                    className="form-select"
+                    value={settings.routingPolicy.teamId ?? ''}
+                    onChange={(event) =>
+                      setSettings({
+                        ...settings,
+                        routingPolicy: {
+                          ...settings.routingPolicy,
+                          teamId: event.target.value || undefined,
+                        },
+                      })
+                    }
+                  >
+                    <option value="">Any team</option>
+                    {teams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="form-label ms-md-3">
+                  Channels (comma separated: PORTAL, STAFF; empty means all)
+                  <input
+                    className="form-control"
+                    value={(settings.routingPolicy.channels ?? []).join(', ')}
+                    onChange={(event) =>
+                      setSettings({
+                        ...settings,
+                        routingPolicy: {
+                          ...settings.routingPolicy,
+                          channels: event.target.value
+                            .split(',')
+                            .map((value) => value.trim().toUpperCase())
+                            .filter(Boolean),
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <label className="form-label ms-md-3">
+                  Priorities (comma separated; empty means all)
+                  <input
+                    className="form-control"
+                    value={(settings.routingPolicy.priorities ?? []).join(', ')}
+                    onChange={(event) =>
+                      setSettings({
+                        ...settings,
+                        routingPolicy: {
+                          ...settings.routingPolicy,
+                          priorities: event.target.value
+                            .split(',')
+                            .map((value) => value.trim().toUpperCase())
+                            .filter(Boolean),
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <div className="form-check">
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    id="route-business-hours"
+                    checked={settings.routingPolicy.businessHoursOnly ?? false}
+                    onChange={(event) =>
+                      setSettings({
+                        ...settings,
+                        routingPolicy: {
+                          ...settings.routingPolicy,
+                          businessHoursOnly: event.target.checked,
+                        },
+                      })
+                    }
+                  />
+                  <label className="form-check-label" htmlFor="route-business-hours">
+                    Route only during configured business hours
+                  </label>
+                </div>
+                <p className="small text-secondary mb-0">
+                  Policy mismatches remain unassigned and are recorded as a fallback. Team
+                  membership is checked within the current organization.
+                </p>
+              </fieldset>
               <div className="row g-2">
                 {[
                   ['1', 'Monday'],

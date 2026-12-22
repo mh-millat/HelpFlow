@@ -266,6 +266,8 @@ CREATE INDEX "saved_inbox_views_organization_id_created_at_idx"
 ALTER TABLE "organization_sla_settings"
   ADD COLUMN "routing_strategy" VARCHAR(20) NOT NULL DEFAULT 'LEAST_ACTIVE';
 ALTER TABLE "organization_sla_settings"
+  ADD COLUMN "routing_policy" JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE "organization_sla_settings"
   ADD CONSTRAINT "organization_sla_settings_routing_strategy_check"
   CHECK ("routing_strategy" IN ('LEAST_ACTIVE', 'ROUND_ROBIN'));
 

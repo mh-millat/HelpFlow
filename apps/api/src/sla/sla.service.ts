@@ -94,6 +94,42 @@ export function addBusinessMinutes(
   return cursor;
 }
 
+export function isBusinessOpen(at: Date, timezone: string, schedule: WeeklySchedule) {
+  if (!Object.keys(schedule).length) return true;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(at)
+      .map((part) => [part.type, part.value]),
+  );
+  const day = (
+    { Sun: '0', Mon: '1', Tue: '2', Wed: '3', Thu: '4', Fri: '5', Sat: '6' } as Record<
+      string,
+      string
+    >
+  )[parts.weekday ?? ''];
+  const hours = day ? schedule[day] : undefined;
+  const time = `${parts.hour}:${parts.minute}`;
+  return Boolean(hours && time >= hours.start && time < hours.end);
+}
+
+export function routingPolicyAllowsTicket(
+  ticket: { channel: string; priority: string },
+  policy: { channels?: string[]; priorities?: string[]; businessHoursOnly?: boolean },
+  businessHoursOpen: boolean,
+) {
+  return (
+    (!policy.channels?.length || policy.channels.includes(ticket.channel)) &&
+    (!policy.priorities?.length || policy.priorities.includes(ticket.priority)) &&
+    (!policy.businessHoursOnly || businessHoursOpen)
+  );
+}
+
 @Injectable()
 export class SlaService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SlaService.name);
@@ -126,7 +162,17 @@ export class SlaService implements OnModuleInit, OnModuleDestroy {
 
   async updateSettings(
     organizationId: string,
-    input: { timezone: string; weeklySchedule: WeeklySchedule; routingStrategy?: RoutingStrategy },
+    input: {
+      timezone: string;
+      weeklySchedule: WeeklySchedule;
+      routingStrategy?: RoutingStrategy;
+      routingPolicy?: {
+        teamId?: string;
+        channels?: string[];
+        priorities?: string[];
+        businessHoursOnly?: boolean;
+      };
+    },
   ) {
     try {
       new Intl.DateTimeFormat('en', { timeZone: input.timezone }).format();
@@ -146,6 +192,13 @@ export class SlaService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException(
         'Weekly hours must use day numbers 0–6 and ascending HH:mm ranges.',
       );
+    if (input.routingPolicy?.teamId) {
+      const team = await this.prisma.supportTeam.findFirst({
+        where: { organizationId, id: input.routingPolicy.teamId },
+        select: { id: true },
+      });
+      if (!team) throw new BadRequestException('Routing team must belong to this organization.');
+    }
     const settings = await this.prisma.organizationSlaSettings.upsert({
       where: { organizationId },
       create: {
@@ -153,11 +206,13 @@ export class SlaService implements OnModuleInit, OnModuleDestroy {
         timezone: input.timezone,
         weeklySchedule: input.weeklySchedule as Prisma.InputJsonValue,
         routingStrategy: input.routingStrategy ?? 'LEAST_ACTIVE',
+        routingPolicy: (input.routingPolicy ?? {}) as Prisma.InputJsonValue,
       },
       update: {
         timezone: input.timezone,
         weeklySchedule: input.weeklySchedule as Prisma.InputJsonValue,
         routingStrategy: input.routingStrategy ?? 'LEAST_ACTIVE',
+        routingPolicy: (input.routingPolicy ?? {}) as Prisma.InputJsonValue,
       },
     });
     const open = await this.prisma.ticketSla.findMany({
@@ -245,13 +300,50 @@ export class SlaService implements OnModuleInit, OnModuleDestroy {
   async assignNext(organizationId: string, ticketId: string) {
     const ticket = await this.prisma.ticket.findFirst({
       where: { organizationId, id: ticketId },
-      select: { id: true, category: true, language: true, assignee: { select: { userId: true } } },
+      select: {
+        id: true,
+        category: true,
+        language: true,
+        priority: true,
+        conversation: { select: { source: true } },
+        assignee: { select: { userId: true } },
+      },
     });
     if (!ticket) throw new NotFoundException('Ticket not found.');
     if (ticket.assignee)
       return { assignedUserId: ticket.assignee.userId, fallback: false, strategy: 'EXISTING' };
+    const settings = await this.prisma.organizationSlaSettings.findUnique({
+      where: { organizationId },
+      select: { routingStrategy: true, routingPolicy: true, timezone: true, weeklySchedule: true },
+    });
+    const policy = (settings?.routingPolicy ?? {}) as {
+      teamId?: string;
+      channels?: string[];
+      priorities?: string[];
+      businessHoursOnly?: boolean;
+    };
+    if (
+      !routingPolicyAllowsTicket(
+        { channel: ticket.conversation?.source ?? 'STAFF', priority: ticket.priority },
+        policy,
+        !settings ||
+          isBusinessOpen(new Date(), settings.timezone, settings.weeklySchedule as WeeklySchedule),
+      )
+    ) {
+      await this.prisma.assignmentHistory.create({
+        data: { organizationId, ticketId, reason: 'ROUTING_POLICY_FALLBACK' },
+      });
+      return { assignedUserId: null, fallback: true, strategy: 'ROUTING_POLICY' };
+    }
     const agents = await this.prisma.membership.findMany({
-      where: { organizationId, role: { in: ['AGENT', 'SUPERVISOR'] }, user: { status: 'ACTIVE' } },
+      where: {
+        organizationId,
+        role: { in: ['AGENT', 'SUPERVISOR'] },
+        user: { status: 'ACTIVE' },
+        ...(policy.teamId
+          ? { teamMemberships: { some: { teamId: policy.teamId, organizationId } } }
+          : {}),
+      },
       orderBy: { userId: 'asc' },
       select: {
         userId: true,
@@ -270,10 +362,6 @@ export class SlaService implements OnModuleInit, OnModuleDestroy {
       _count: { userId: true },
     });
     const active = new Map(counts.map((row) => [row.userId, row._count.userId]));
-    const settings = await this.prisma.organizationSlaSettings.findUnique({
-      where: { organizationId },
-      select: { routingStrategy: true },
-    });
     const strategy: RoutingStrategy =
       settings?.routingStrategy === 'ROUND_ROBIN' ? 'ROUND_ROBIN' : 'LEAST_ACTIVE';
     const previous =
@@ -329,6 +417,14 @@ export class SlaService implements OnModuleInit, OnModuleDestroy {
               strategy === 'ROUND_ROBIN'
                 ? 'Ticket assigned using round-robin routing among eligible Agents and Supervisors.'
                 : 'Ticket assigned using deterministic least-active routing.',
+          },
+        });
+        await tx.auditEvent.create({
+          data: {
+            organizationId,
+            action: 'ticket.assignment.routed',
+            targetType: 'ticket',
+            targetId: ticketId,
           },
         });
       },

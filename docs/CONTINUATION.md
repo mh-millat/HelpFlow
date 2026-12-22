@@ -8,22 +8,28 @@ HF-P14-01 through HF-P14-05 have provider-independent implementation foundations
 
 Q-012-approved secure ticket attachments are implemented with quarantine, signature/MIME checks, fail-closed malware scanning, private storage, authorization, integrity checks, and customer/staff UI. Upload runtime requires private S3-compatible storage and a provisioned ClamAV scanner. The API attachment unit tests are included in the current non-database suite.
 
-Recent evidence is recorded in `TASK.md`: API non-database suite 31 files/174 passed/3 skipped; web test suite 1 file/2 passed; API and web typechecks passed; API build passed; API and web lint passed with the existing Next rule warning; Prisma format/validate/client generation and repository formatting passed. The full database health integration was not verified because PostgreSQL/Redis are unavailable. The initial broad test attempt surfaced stale mocks for the added soft-deletion check; those mocks were corrected before the passing unit-suite run.
+The latest reported evidence in `TASK.md` is: API non-database suite 31 files/184 passed/3 skipped; web suite 1 file/2 passed using threads; API and web typechecks passed; API build passed; API and web lint passed with the existing Next rule warning; Prisma validate/client generation passed. PostgreSQL/Redis health integration is unavailable and was excluded. A default-pool full run also confirms the known `spawn EPERM` worker limitation.
 
-## Exact next work
+## Latest continuation
 
-Resume from HF-P09-07: add tenant-scoped team/channel/priority/business-hours routing policy and structured supervisor override reasons. Then complete HF-P10 team handoff/audit gaps and Phase 11 verification/metric review. Shared saved inbox views, round-robin routing, and customer CSAT capture/trends are now implemented. Continue through remaining README requirements and feasible security/integration work; do not fabricate provider access, deployment, workload results, backups, or browser acceptance.
+HF-P09-07 routing policy, supervisor override reasons, and routing history are implemented. HF-P10 team handoff revalidates destination membership transactionally and records destination/reason in history. Manual and automatic assignment create transactional audit events. API-key create, revoke, and rotate commit with audit events atomically. CSAT audit payload uses supported `AuditEvent` fields. Tests for these areas are included in the latest 184-pass non-database suite.
+
+Phase 15 now includes a local fictional-data demo walkthrough and a bounded static security review in `docs/demo-walkthrough.md` and `docs/phase-15-readiness.md`. The walkthrough routes were checked against the app router. It has not been executed in a browser or against a live database. The security notes document source-level controls and explicit review limits; they are not comprehensive security acceptance. Operations procedures are in `docs/operations-runbook.md`.
+
+## Remaining closure
+
+The remaining approved work requires unavailable services, external provider/account decisions, or browser/staging/security acceptance. No code-only local implementation gap remains identified in TASK.md. Do not fabricate evidence or bypass ANSWER.md gates; resume blocked acceptance when its dependencies become available.
 
 ## External and environment blockers
 
 - PostgreSQL and Redis are unavailable; schema migration application, database constraints, health integration, multi-worker/recovery behavior, and real persistence are NOT VERIFIED.
-- Socket.IO packages are absent and the previous registry access failed with `ENOTCACHED`; do not add fake real-time behavior or repeatedly retry the known failure. Website live chat, widget live transport, and their end-to-end acceptance remain BLOCKED.
+- Socket.IO packages are absent and prior registry access failed with `ENOTCACHED`; website live chat and widget live transport remain BLOCKED.
 - Production email, additional channel, billing, and OIDC provider integrations remain gated by Q-004/Q-022/Q-023/Q-024b and unavailable credentials/sandboxes.
 - External AI processing of real customer data remains gated by Q-014/Q-016; auto-replies remain disabled.
-- Custom-domain host routing, co-browsing capture, IP enforcement, and legal/backup expiry claims remain gated by the recorded Q-024/Q-025/Q-026 decisions.
-- The prior web production build and default worker startup failed with environment-level `spawn EPERM`; avoid identical retries absent an environment change. Browser/manual accessibility acceptance is not available in this environment.
-- Q-027 requires a measured representative workload before proposing numeric targets. No staging environment, scoped key, or resource telemetry is provisioned.
+- Custom-domain host routing, co-browsing capture, IP enforcement, and legal/backup expiry claims remain gated by recorded Q-024/Q-025/Q-026 decisions.
+- Comprehensive adversarial security review, browser/accessibility/E2E acceptance, production deployment, backup/restore drill, and performance baseline require unavailable browser tooling, infrastructure, staging, scoped credentials, or owner-approved operational decisions.
+- The prior web production build and default worker startup failed with environment-level `spawn EPERM`; avoid identical retries absent an environment change. Q-027 requires representative measured workloads before numeric targets; no staging service or resource telemetry is provisioned.
 
 ## Owner decision handling
 
-Do not edit prior answers. Q-021 baseline definitions are approved (option A), but their production authority is limited by documented formula boundaries and measured evidence. Q-022 defers billing provider/commercial enforcement. Q-026 provides a deployment direction without accounts or regions. Q-027 requires measured baselines. Record any genuinely new blocking owner choice in `QUESTION.md` and continue unrelated authorized work.
+Do not edit prior answers. Q-021 baseline definitions are approved (option A), but production authority remains limited by documented formula boundaries and measured evidence. Q-022 defers billing provider/commercial enforcement. Q-026 provides a deployment direction without accounts or regions. Q-027 requires measured baselines. Record any genuinely new blocking owner choice in `QUESTION.md` and continue unrelated authorized work.

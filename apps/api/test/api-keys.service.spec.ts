@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiKeysService } from '../src/api-keys/api-keys.service';
 
@@ -14,8 +14,8 @@ describe('organization API keys', () => {
     }));
     const auditCreate = vi.fn().mockResolvedValue({});
     const service = new ApiKeysService({
-      organizationApiKey: { create },
-      auditEvent: { create: auditCreate },
+      $transaction: (operation: (tx: unknown) => unknown) =>
+        operation({ organizationApiKey: { create }, auditEvent: { create: auditCreate } }),
     } as never);
     const result = await service.create(
       'org-a',
@@ -53,9 +53,10 @@ describe('organization API keys', () => {
 
   it('revokes only within the provided organization', async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const auditCreate = vi.fn().mockResolvedValue({});
     const service = new ApiKeysService({
-      organizationApiKey: { updateMany },
-      auditEvent: { create: vi.fn() },
+      $transaction: (operation: (tx: unknown) => unknown) =>
+        operation({ organizationApiKey: { updateMany }, auditEvent: { create: auditCreate } }),
     } as never);
     await service.revoke('org-a', 'key-a', 'user-a');
     expect(updateMany.mock.calls[0][0].where).toEqual({
@@ -63,6 +64,20 @@ describe('organization API keys', () => {
       organizationId: 'org-a',
       revokedAt: null,
     });
+    expect(auditCreate).toHaveBeenCalledOnce();
+  });
+
+  it('does not audit or report success when a scoped revoke does not find a live key', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 0 });
+    const auditCreate = vi.fn();
+    const service = new ApiKeysService({
+      $transaction: (operation: (tx: unknown) => unknown) =>
+        operation({ organizationApiKey: { updateMany }, auditEvent: { create: auditCreate } }),
+    } as never);
+    await expect(service.revoke('org-a', 'foreign-key', 'user-a')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(auditCreate).not.toHaveBeenCalled();
   });
 
   it('atomically revokes a prior key and issues a replacement with the same scopes', async () => {

@@ -29,15 +29,17 @@ The Docker services bind to `127.0.0.1` only. `.env.example` contains local-only
    npm run db:validate
    ```
 
-npm run db:migrate:dev
+5. Apply the repository migrations to the local database:
 
-````
+   ```sh
+   npm run db:migrate:deploy
+   ```
 
-5. Start the API and web app:
+6. Start the API and web app:
 
-```sh
-npm run dev
-````
+   ```sh
+   npm run dev
+   ```
 
 Open `http://localhost:3000`. The dashboard foundation calls the NestJS API at `http://localhost:4000/health` and `/ready`. The readiness endpoint checks PostgreSQL and Redis and does not return connection details.
 
@@ -55,7 +57,7 @@ npm run check:compose
 npm run services:down
 ```
 
-`/health` reports whether the API process is serving requests. `/ready` returns HTTP 200 only when PostgreSQL and Redis respond; it returns HTTP 503 otherwise. The migration command is available for approved schema changes; Phase 01 has no product data models, so no migration is created or run yet.
+`/health` reports whether the API process is serving requests. `/ready` returns HTTP 200 only when PostgreSQL and Redis respond; it returns HTTP 503 otherwise. The repository includes migrations for the implemented product schema. For a local schema change, create a migration with `npm run db:migrate:dev`, then commit the schema and migration together. Use `npm run db:migrate:deploy` to apply committed migrations.
 
 ## Configuration
 

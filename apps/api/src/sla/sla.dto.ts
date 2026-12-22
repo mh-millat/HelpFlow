@@ -10,13 +10,37 @@ import {
   MaxLength,
   Min,
   MinLength,
+  IsOptional,
+  ValidateNested,
+  IsUUID,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class RoutingPolicyDto {
+  @IsOptional() @IsUUID() teamId?: string;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(2)
+  @IsIn(['PORTAL', 'STAFF'], { each: true })
+  channels?: string[];
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @IsIn(['LOW', 'NORMAL', 'HIGH', 'URGENT'], { each: true })
+  priorities?: string[];
+  @IsOptional() @IsBoolean() businessHoursOnly?: boolean;
+}
 
 export class SlaSettingsDto {
   @IsString() @MinLength(1) @MaxLength(64) timezone!: string;
   @IsObject() weeklySchedule!: Record<string, { start: string; end: string }>;
   @IsIn(['LEAST_ACTIVE', 'ROUND_ROBIN']) routingStrategy: 'LEAST_ACTIVE' | 'ROUND_ROBIN' =
     'LEAST_ACTIVE';
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => RoutingPolicyDto)
+  routingPolicy?: RoutingPolicyDto;
 }
 
 export class SlaPolicyDto {

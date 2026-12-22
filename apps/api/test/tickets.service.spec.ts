@@ -61,6 +61,64 @@ describe('TicketsService', () => {
     expect(deleteView).not.toHaveBeenCalled();
   });
 
+  it('rejects a team handoff when the target team is outside the ticket organization', async () => {
+    const findTicket = vi.fn().mockResolvedValue({ id: ticketId, status: TicketStatus.OPEN });
+    const findMember = vi.fn().mockResolvedValue({ role: OrganizationRole.AGENT });
+    const findTeam = vi.fn().mockResolvedValue(null);
+    const transaction = vi.fn();
+    const service = new TicketsService({
+      ticket: { findFirst: findTicket },
+      membership: { findFirst: findMember },
+      supportTeam: { findFirst: findTeam },
+      $transaction: transaction,
+    } as never);
+    await expect(
+      service.handoff(
+        organizationId,
+        userId,
+        OrganizationRole.AGENT,
+        ticketId,
+        'fcbd8235-498b-4bda-9a89-462710e62e22',
+        '1fe29881-dff1-41c7-b246-1f7b79e36dc6',
+        'CUSTOMER_EXPERTISE',
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(findTeam).toHaveBeenCalledWith({
+      where: {
+        organizationId,
+        id: 'fcbd8235-498b-4bda-9a89-462710e62e22',
+        members: {
+          some: { organizationId, userId: '1fe29881-dff1-41c7-b246-1f7b79e36dc6' },
+        },
+      },
+      select: { id: true, name: true },
+    });
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it('requires a structured reason before a Supervisor manually overrides assignment', async () => {
+    const findTicket = vi.fn().mockResolvedValue({
+      id: ticketId,
+      status: TicketStatus.OPEN,
+      assignee: { userId },
+    });
+    const transaction = vi.fn();
+    const service = new TicketsService({
+      ticket: { findFirst: findTicket },
+      $transaction: transaction,
+    } as never);
+    await expect(
+      service.assign(
+        organizationId,
+        userId,
+        OrganizationRole.SUPERVISOR,
+        ticketId,
+        '1fe29881-dff1-41c7-b246-1f7b79e36dc6',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
   it('accepts one rating only for the requesting customer own resolved ticket', async () => {
     const findTicket = vi.fn().mockResolvedValue({ id: ticketId, customerId: 'customer-1' });
     const findSatisfaction = vi.fn().mockResolvedValue(null);

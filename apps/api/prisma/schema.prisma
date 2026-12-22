@@ -1081,6 +1081,7 @@ model OrganizationSlaSettings {
   organizationId  String       @id @map("organization_id") @db.Uuid
   timezone        String       @default("UTC") @db.VarChar(64)
   routingStrategy String       @default("LEAST_ACTIVE") @map("routing_strategy") @db.VarChar(20)
+  routingPolicy   Json         @default("{}") @map("routing_policy")
   weeklySchedule  Json         @default("{}") @map("weekly_schedule")
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)

@@ -111,6 +111,21 @@ export class AssignTicketDto {
   @IsOptional()
   @IsUUID()
   assignedUserId?: string | null;
+
+  @IsOptional()
+  @IsIn(['CUSTOMER_EXPERTISE', 'CONTINUITY', 'URGENT_PRIORITY', 'WORKLOAD_BALANCE', 'OTHER'])
+  overrideReason?: string;
+}
+
+export class HandoffTicketDto {
+  @IsUUID()
+  teamId!: string;
+
+  @IsUUID()
+  assignedUserId!: string;
+
+  @IsIn(['CUSTOMER_EXPERTISE', 'CONTINUITY', 'URGENT_PRIORITY', 'WORKLOAD_BALANCE', 'OTHER'])
+  reason!: string;
 }
 
 export class CreateReplyDto {

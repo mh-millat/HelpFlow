@@ -26,6 +26,7 @@ import {
   CreateSupportTagDto,
   CreateTicketDto,
   ListTicketsQueryDto,
+  HandoffTicketDto,
   ListRepliesQueryDto,
   SaveInboxViewDto,
   TicketSatisfactionDto,
@@ -330,6 +331,25 @@ export class TicketsController {
       request.membership.role,
       ticketId,
       body.assignedUserId ?? null,
+      body.overrideReason,
+    );
+  }
+
+  @Post('tickets/:ticketId/handoff')
+  @RequirePermission('support.update')
+  handoff(
+    @Req() request: ScopedRequest,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() body: HandoffTicketDto,
+  ) {
+    return this.tickets.handoff(
+      request.membership.organizationId,
+      request.user.id,
+      request.membership.role,
+      ticketId,
+      body.teamId,
+      body.assignedUserId,
+      body.reason,
     );
   }
 

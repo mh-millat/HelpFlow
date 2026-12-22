@@ -675,10 +675,17 @@ export class TicketsService {
     role: TicketRole,
     ticketId: string,
     assigneeId: string | null,
+    overrideReason?: string,
+    handoffTeam?: { id: string; name: string },
   ) {
     await this.findAuthorized(organizationId, actorUserId, role, ticketId);
-    if (assigneeId && !ROLE_PERMISSIONS[role].includes('support.assign')) {
+    if (assigneeId && !handoffTeam && !ROLE_PERMISSIONS[role].includes('support.assign')) {
       throw new ForbiddenException('You cannot assign tickets.');
+    }
+    if (assigneeId && role === OrganizationRole.SUPERVISOR && !overrideReason) {
+      throw new BadRequestException(
+        'Choose a structured reason for a supervisor assignment override.',
+      );
     }
     if (assigneeId) await this.assertAssignable(organizationId, assigneeId);
     let assignmentEventId = '';
@@ -689,6 +696,29 @@ export class TicketsService {
           select: { id: true },
         });
         if (!stillAuthorized) throw new NotFoundException('Ticket not found.');
+        if (handoffTeam && assigneeId) {
+          const teamMembership = await tx.supportTeam.findFirst({
+            where: {
+              organizationId,
+              id: handoffTeam.id,
+              members: { some: { organizationId, userId: assigneeId } },
+            },
+            select: { id: true },
+          });
+          const activeTarget = await tx.membership.findFirst({
+            where: {
+              organizationId,
+              userId: assigneeId,
+              role: { in: [OrganizationRole.AGENT, OrganizationRole.SUPERVISOR] },
+              user: { status: AccountStatus.ACTIVE },
+            },
+            select: { id: true },
+          });
+          if (!teamMembership || !activeTarget)
+            throw new NotFoundException(
+              'The handoff target is no longer an active member of this team.',
+            );
+        }
         if (assigneeId) {
           await tx.ticketAssignment.upsert({
             where: { organizationId_ticketId: { organizationId, ticketId } },
@@ -703,7 +733,13 @@ export class TicketsService {
             organizationId,
             ticketId,
             userId: assigneeId ?? null,
-            reason: assigneeId ? 'MANUAL_ASSIGNMENT' : 'MANUAL_UNASSIGNMENT',
+            reason: assigneeId
+              ? handoffTeam
+                ? `TEAM_HANDOFF_${overrideReason}`
+                : role === OrganizationRole.SUPERVISOR
+                  ? `SUPERVISOR_OVERRIDE_${overrideReason}`
+                  : 'MANUAL_ASSIGNMENT'
+              : 'MANUAL_UNASSIGNMENT',
           },
         });
         await tx.ticket.update({ where: { id: ticketId }, data: { updatedAt: new Date() } });
@@ -713,7 +749,29 @@ export class TicketsService {
             ticketId,
             actorUserId,
             type: TicketEventType.ASSIGNED,
-            summary: assigneeId ? 'Ticket assigned to a support member.' : 'Ticket unassigned.',
+            summary: assigneeId
+              ? handoffTeam
+                ? `Ticket handed off to ${handoffTeam.name}; reason: ${overrideReason?.toLowerCase().replaceAll('_', ' ')}.`
+                : role === OrganizationRole.SUPERVISOR
+                  ? `Supervisor override assignment: ${overrideReason?.toLowerCase().replaceAll('_', ' ')}.`
+                  : 'Ticket assigned to a support member.'
+              : 'Ticket unassigned.',
+          },
+        });
+        await tx.auditEvent.create({
+          data: {
+            organizationId,
+            actorUserId,
+            action:
+              assigneeId && handoffTeam
+                ? `ticket.handoff.${overrideReason?.toLowerCase()}.${handoffTeam.id}`
+                : assigneeId && role === OrganizationRole.SUPERVISOR
+                  ? `ticket.assignment.override.${overrideReason?.toLowerCase()}`
+                  : assigneeId
+                    ? 'ticket.assignment.manual'
+                    : 'ticket.assignment.cleared',
+            targetType: 'ticket',
+            targetId: ticketId,
           },
         });
         await this.webhooks?.enqueueFromTransaction(
@@ -741,6 +799,30 @@ export class TicketsService {
         dedupeKey: `assignment:${assignmentEventId}`,
       });
     return this.get(organizationId, actorUserId, role, ticketId);
+  }
+
+  async handoff(
+    organizationId: string,
+    actorUserId: string,
+    role: TicketRole,
+    ticketId: string,
+    teamId: string,
+    assigneeId: string,
+    reason: string,
+  ) {
+    await this.findAuthorized(organizationId, actorUserId, role, ticketId);
+    await this.assertAssignable(organizationId, assigneeId);
+    const team = await this.prisma.supportTeam.findFirst({
+      where: {
+        organizationId,
+        id: teamId,
+        members: { some: { organizationId, userId: assigneeId } },
+      },
+      select: { id: true, name: true },
+    });
+    if (!team)
+      throw new NotFoundException('The selected Agent is not an active member of this team.');
+    return this.assign(organizationId, actorUserId, role, ticketId, assigneeId, reason, team);
   }
 
   async reply(

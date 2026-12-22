@@ -9,6 +9,11 @@ type Role = 'OWNER' | 'ADMIN' | 'SUPERVISOR' | 'AGENT' | 'VIEWER' | 'CUSTOMER';
 type Organization = { id: string; name: string; role: Role };
 type Customer = { id: string; name: string; company: string | null };
 type Member = { user: { id: string; name: string; email: string }; role: Role };
+type Team = {
+  id: string;
+  name: string;
+  members: { userId: string; membership: { user: { id: string; name: string } } }[];
+};
 type Tag = { id: string; name: string; color: string };
 type SavedView = {
   id: string;
@@ -74,12 +79,17 @@ export function InboxPage() {
   const [selected, setSelected] = useState<Ticket | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [handoffTeamId, setHandoffTeamId] = useState('');
+  const [handoffUserId, setHandoffUserId] = useState('');
+  const [handoffReason, setHandoffReason] = useState('');
   const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
   const [category, setCategory] = useState('');
   const [assignedUserId, setAssignedUserId] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
   const [tagId, setTagId] = useState('');
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [selectedViewId, setSelectedViewId] = useState('');
@@ -310,6 +320,13 @@ export function InboxPage() {
         setCustomers([]);
         setMembers([]);
       }
+      if (active?.role && active.role !== 'CUSTOMER') {
+        void request<Team[]>(`/api/v1/organizations/${organizationId}/teams`)
+          .then((result) => setTeams(result))
+          .catch(() => setTeams([]));
+      } else {
+        setTeams([]);
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, [active?.role, organizationId]);
@@ -402,13 +419,46 @@ export function InboxPage() {
     try {
       const result = await request<{ ticket: Ticket }>(
         `/api/v1/organizations/${organizationId}/tickets/${selected.id}/assignment`,
-        { method: 'PATCH', body: JSON.stringify({ assignedUserId: assignedUserId || null }) },
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            assignedUserId: assignedUserId || null,
+            ...(active?.role === 'SUPERVISOR' && assignedUserId ? { overrideReason } : {}),
+          }),
+        },
       );
       setSelected(result.ticket);
       setNotice('Assignment saved.');
       await loadTickets(undefined, false, false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not assign ticket.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handoffTicket() {
+    if (!selected || !handoffTeamId || !handoffUserId || !handoffReason) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await request<{ ticket: Ticket }>(
+        `/api/v1/organizations/${organizationId}/tickets/${selected.id}/handoff`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            teamId: handoffTeamId,
+            assignedUserId: handoffUserId,
+            reason: handoffReason,
+          }),
+        },
+      );
+      setSelected(result.ticket);
+      setNotice('Ticket handed off. The destination team and reason were recorded in its history.');
+      await loadTickets(undefined, false, false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not hand off this ticket.');
     } finally {
       setBusy(false);
     }
@@ -1060,26 +1110,113 @@ export function InboxPage() {
                       </div>
                     )}
                     {canAssign && (
-                      <label className="col-md-6 form-label">
-                        Assignment
-                        <select
-                          className="form-select"
-                          disabled={busy}
-                          onChange={(event) => void assignTicket(event.target.value)}
-                          value={selected.assignee?.userId ?? ''}
-                        >
-                          <option value="">Unassigned</option>
-                          {members
-                            .filter(
-                              (member) => member.role === 'AGENT' || member.role === 'SUPERVISOR',
-                            )
-                            .map((member) => (
-                              <option key={member.user.id} value={member.user.id}>
-                                {member.user.name} · {member.role}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
+                      <>
+                        <label className="col-md-6 form-label">
+                          Assignment
+                          <select
+                            className="form-select"
+                            disabled={busy}
+                            onChange={(event) => void assignTicket(event.target.value)}
+                            value={selected.assignee?.userId ?? ''}
+                          >
+                            <option value="">Unassigned</option>
+                            {members
+                              .filter(
+                                (member) => member.role === 'AGENT' || member.role === 'SUPERVISOR',
+                              )
+                              .map((member) => (
+                                <option key={member.user.id} value={member.user.id}>
+                                  {member.user.name} · {member.role}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        {active?.role === 'SUPERVISOR' && (
+                          <label className="col-md-6 form-label">
+                            Supervisor override reason
+                            <select
+                              aria-label="Supervisor override reason"
+                              className="form-select"
+                              onChange={(event) => setOverrideReason(event.target.value)}
+                              value={overrideReason}
+                            >
+                              <option value="">Choose a reason before assigning</option>
+                              <option value="CUSTOMER_EXPERTISE">Customer expertise</option>
+                              <option value="CONTINUITY">Continuity</option>
+                              <option value="URGENT_PRIORITY">Urgent priority</option>
+                              <option value="WORKLOAD_BALANCE">Workload balance</option>
+                              <option value="OTHER">Other</option>
+                            </select>
+                          </label>
+                        )}
+                      </>
+                    )}
+                    {(active?.role === 'AGENT' || active?.role === 'SUPERVISOR') && (
+                      <fieldset className="col-12 border rounded p-3">
+                        <legend className="float-none w-auto fs-6 px-2">Team handoff</legend>
+                        <div className="row g-2 align-items-end">
+                          <label className="col-md-4 form-label">
+                            Destination team
+                            <select
+                              className="form-select"
+                              value={handoffTeamId}
+                              onChange={(event) => {
+                                setHandoffTeamId(event.target.value);
+                                setHandoffUserId('');
+                              }}
+                            >
+                              <option value="">Choose a team</option>
+                              {teams.map((team) => (
+                                <option key={team.id} value={team.id}>
+                                  {team.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="col-md-4 form-label">
+                            Team member
+                            <select
+                              className="form-select"
+                              value={handoffUserId}
+                              onChange={(event) => setHandoffUserId(event.target.value)}
+                            >
+                              <option value="">Choose an Agent or Supervisor</option>
+                              {teams
+                                .find((team) => team.id === handoffTeamId)
+                                ?.members.map((member) => (
+                                  <option key={member.userId} value={member.userId}>
+                                    {member.membership.user.name}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                          <label className="col-md-4 form-label">
+                            Handoff reason
+                            <select
+                              className="form-select"
+                              value={handoffReason}
+                              onChange={(event) => setHandoffReason(event.target.value)}
+                            >
+                              <option value="">Choose a reason</option>
+                              <option value="CUSTOMER_EXPERTISE">Customer expertise</option>
+                              <option value="CONTINUITY">Continuity</option>
+                              <option value="URGENT_PRIORITY">Urgent priority</option>
+                              <option value="WORKLOAD_BALANCE">Workload balance</option>
+                              <option value="OTHER">Other</option>
+                            </select>
+                          </label>
+                          <div className="col-12">
+                            <button
+                              type="button"
+                              className="btn btn-outline-primary"
+                              disabled={busy || !handoffTeamId || !handoffUserId || !handoffReason}
+                              onClick={() => void handoffTicket()}
+                            >
+                              Hand off ticket
+                            </button>
+                          </div>
+                        </div>
+                      </fieldset>
                     )}
                     {canUpdate && tags.length > 0 && (
                       <label className="col-md-6 form-label">

@@ -2,7 +2,7 @@
 
 ## Evidence inventory
 
-- API unit tests use Vitest threads successfully. The latest full API suite reported 117 passing and 3 skipped; the health integration suite failed during teardown because Redis at `127.0.0.1:6379` is unavailable. The focused governance suite passed (5 tests), including CSV formula-injection neutralization.
+- API unit tests use Vitest threads successfully. The latest non-database API suite reports 184 passed and 3 skipped across 31 passing files; the health integration is excluded because Redis at `127.0.0.1:6379` is unavailable. A full run without Redis failed during health integration teardown.
 - Web component tests (2), TypeScript and ESLint passed. A production build compiled but Next.js could not start its TypeScript subprocess (`spawn EPERM`); the same known environment failure is not repeatedly retried.
 - Prisma schema validation and client generation passed with a temporary format-valid local `DATABASE_URL`. PostgreSQL is unavailable; migrations and database-backed constraints are NOT VERIFIED.
 - Current changed-code checks: API build/typecheck, changed API-file ESLint, web typecheck, web tests (2), changed-file Prettier check, Prisma validation and client generation PASSED. Whole-workspace lint reported `Pages directory cannot be found at .`; default Vitest workers failed with `spawn EPERM`, while thread-pool unit suites ran. Web build remains unverified due the previously recorded Next.js subprocess `spawn EPERM` failure.
@@ -21,8 +21,23 @@ The project is not production-ready until blocked tests/services are provisioned
 ## Latest continuation verification (2026-12-22)
 
 - **PASSED:** API and web TypeScript checks via `npm run typecheck --workspaces --if-present`; API production build; Prisma schema validation and client generation using a format-valid local URL (no database connection).
-- **PASSED:** focused API run: 4 files, 20 tests (automation, custom roles, TOTP MFA, organization MFA policy) using Vitest threads.
-- **PASSED:** web tests: 1 file, 2 tests using Vitest threads.
-- **PASSED:** repository-wide Prettier check after formatting four files; workspace API/web lint commands (Next rule printed a `Pages directory cannot be found at .` warning while commands exited successfully); direct ESLint for the new workload runner; `node --check scripts/performance-baseline.mjs`.
+- **PASSED:** focused SLA routing/scan tests: 10 tests, including business-hour, channel, priority, deterministic assignment and fallback constraints.
+- **PASSED:** non-database API tests: 31 files, 184 passed, 3 skipped; web tests: 1 file, 2 passed using Vitest threads.
+- **PASSED:** API/web TypeScript, API production build, API/web lint (Next rule printed a `Pages directory cannot be found at .` warning while commands exited successfully), Prisma validation/client generation, and `git diff --check`.
 - **BLOCKED:** Docker Compose config check; Docker CLI is not installed (`'docker' is not recognized`).
-- The performance runner was not executed because no authorized staging API or dedicated load key is available. The previously recorded full API-suite Redis teardown failure and Next.js `spawn EPERM` build failure remain unresolved and were not re-run.
+- The performance runner was not executed because no authorized staging API or dedicated load key is available. The full API-suite Redis teardown failure and Next.js `spawn EPERM` web build/worker failures remain unresolved.
+
+## Local static security review (2026-12-22)
+
+This review records code-level controls visible in the current checkout. It is not a penetration test, dependency audit, or comprehensive security sign-off.
+
+- **Session and request origin:** `apps/api/src/auth/auth.guard.ts` hashes session/API-key tokens before lookup, checks expiry/revocation and active users, and requires the configured web origin for state-changing cookie-session requests. `origin.guard.ts` applies the configured origin check to guarded write controllers. API-key secrets are returned once; stored keys use a hash and list responses select metadata only. Create, revoke, and rotate pair their audit events in database transactions. **Review limit:** browser cookie behavior, CSRF attempts, live persistence, and race behavior need database/browser acceptance.
+- **Tenant authorization:** organization-scoped service queries, route permission metadata, organization guards, and composite Prisma relations are present; scoped denial cases are covered by unit tests. **Review limit:** database constraint and cross-tenant integration tests require PostgreSQL.
+- **Files:** ticket attachment type, signature, size, filename, tenant scope, quarantine, integrity digest, and authorized download checks are implemented in `ticket-attachments.service.ts`. `malware-scanner.ts` fails closed if ClamAV is absent, unavailable, or returns an invalid verdict. **Review limit:** private object storage and scanner are not provisioned here, so no live upload/scan/download acceptance is claimed.
+- **Asynchronous work and integrations:** bounded retries/recovery and tenant-scoped delivery state are implemented for workers; webhook delivery uses signed requests and bounded attempts. **Review limit:** Redis and provider endpoints are unavailable, so worker concurrency and live delivery are unverified.
+- **Repository scan:** no application use of `dangerouslySetInnerHTML`, `new Function`, or direct `eval` was found; Redis uses of `eval` execute fixed Lua scripts. This narrow text scan does not prove absence of injection or other vulnerabilities.
+- **Not assessed or accepted:** live Socket.IO transport, production deployment configuration, infrastructure/IAM, browser accessibility, dependency vulnerability status, external provider behavior, full threat-model coverage, and adversarial penetration testing.
+
+## Demo walkthrough
+
+The repeatable local portfolio script is in [demo-walkthrough.md](demo-walkthrough.md). It uses fictional data and the ignored local email sink. The routes were checked against the app router; database-backed browser execution remains unverified because PostgreSQL and browser tooling are unavailable.
